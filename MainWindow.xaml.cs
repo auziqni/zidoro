@@ -16,27 +16,10 @@ namespace zidoro;
 /// </summary>
 public partial class MainWindow : Window
 {
-    private int _counter = 0;
 
     public MainWindow()
     {
         InitializeComponent();
-    }
-
-    private void Tambah_Click(object sender, RoutedEventArgs e)
-    {
-        _counter++;
-        UpdateTampilan();
-    }
-
-    private void Kurang_Click(object sender, RoutedEventArgs e)
-    {
-        _counter--;
-        UpdateTampilan();
-    }
-
-    private void UpdateTampilan()
-    {
-        TeksCounter.Text = _counter.ToString();
+        MainFrame.Navigate(new HalamanSatu());
     }
 }

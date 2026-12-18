@@ -1,0 +1,19 @@
+<Page
+ x:Class="zidoro.HalamanSatu"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Halaman Satu">
+
+ <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+  <TextBlock
+   HorizontalAlignment="Center"
+   FontSize="32"
+   Text="Halaman Satu" />
+  <Button
+   Margin="0,16,0,0"
+   Padding="16,8"
+   Click="KeDua_Click"
+   Content="Ke Halaman Dua" />
+ </StackPanel>
+
+</Page>
