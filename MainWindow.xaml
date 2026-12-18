@@ -2,54 +2,106 @@
     x:Class="zidoro.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:local="clr-namespace:zidoro"
-    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    Title="MainWindow"
-    Width="800"
-    Height="450"
-    mc:Ignorable="d">
-
-
+    Title="Zidoro"
+    Width="900"
+    Height="560">
     <Grid Margin="24">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
 
-        <TextBlock
-            x:Name="TeksJam"
-            Grid.Row="0"
-            HorizontalAlignment="Center"
-            FontSize="48"
-            Text="00:00:00" />
+        <!--  Area utama  -->
+        <Grid Grid.Column="0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-        <Grid Grid.Row="1" Margin="0,24,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
+            <Grid Grid.Row="0">
+                <TextBlock
+                    x:Name="TeksJam"
+                    HorizontalAlignment="Center"
+                    FontSize="48"
+                    Text="00:00:00" />
+                <Button
+                    x:Name="TombolSidebar"
+                    Padding="12,6"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Click="ToggleSidebar_Click"
+                    Content="Tutup riwayat" />
+            </Grid>
 
-            <TextBox
-                x:Name="InputTeks"
-                Grid.Column="0"
-                Padding="8"
-                FontSize="16" />
-            <Button
-                Grid.Column="1"
-                Margin="12,0,0,0"
-                Padding="20,8"
-                Click="Simpan_Click"
-                Content="Simpan"
-                IsDefault="True" />
+            <StackPanel Grid.Row="1" Margin="0,24,0,0">
+                <TextBlock Text="Project" />
+                <TextBox
+                    x:Name="InputProject"
+                    Margin="0,4,0,12"
+                    Padding="8"
+                    FontSize="16" />
+
+                <TextBlock Text="Teks" />
+                <TextBox
+                    x:Name="InputTeks"
+                    Margin="0,4,0,12"
+                    Padding="8"
+                    FontSize="16" />
+
+                <TextBlock Text="Note" />
+                <TextBox
+                    x:Name="InputNote"
+                    Height="120"
+                    Margin="0,4,0,12"
+                    Padding="8"
+                    AcceptsReturn="True"
+                    FontSize="16"
+                    TextWrapping="Wrap"
+                    VerticalScrollBarVisibility="Auto" />
+
+                <Button
+                    Padding="20,8"
+                    HorizontalAlignment="Left"
+                    Click="Simpan_Click"
+                    Content="Simpan" />
+            </StackPanel>
         </Grid>
 
-        <ListBox
-            x:Name="DaftarEntri"
-            Grid.Row="2"
-            Margin="0,16,0,0" />
+        <!--  Sidebar riwayat  -->
+        <Border
+            x:Name="Sidebar"
+            Grid.Column="1"
+            Width="300"
+            Margin="24,0,0,0"
+            Padding="16,0,0,0"
+            BorderBrush="LightGray"
+            BorderThickness="1,0,0,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <TextBlock
+                    FontSize="20"
+                    FontWeight="SemiBold"
+                    Text="Riwayat" />
+
+                <ListBox
+                    x:Name="DaftarEntri"
+                    Grid.Row="1"
+                    Margin="0,12,0,0"
+                    ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock
+                                Margin="0,4"
+                                Text="{Binding}"
+                                TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
     </Grid>
-
-
 </Window>

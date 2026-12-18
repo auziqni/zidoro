@@ -2,11 +2,9 @@
 using System.Text;
 using System.Windows;
 using System.Windows.Threading;
+
 namespace zidoro;
 
-/// <summary>
-/// Interaction logic for MainWindow.xaml
-/// </summary>
 public partial class MainWindow : Window
 {
     private readonly DispatcherTimer _timerJam = new()
@@ -16,7 +14,7 @@ public partial class MainWindow : Window
 
     private readonly string _pathCsv = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-        "zidoro.csv");
+        "zidoro_log.csv");
 
     public MainWindow()
     {
@@ -32,10 +30,25 @@ public partial class MainWindow : Window
         TeksJam.Text = DateTime.Now.ToString("HH:mm:ss");
     }
 
+    private void ToggleSidebar_Click(object sender, RoutedEventArgs e)
+    {
+        bool terlihat = Sidebar.Visibility == Visibility.Visible;
+
+        Sidebar.Visibility = terlihat ? Visibility.Collapsed : Visibility.Visible;
+        TombolSidebar.Content = terlihat ? "Buka riwayat" : "Tutup riwayat";
+    }
+
     private void Simpan_Click(object sender, RoutedEventArgs e)
     {
+        var project = InputProject.Text.Trim();
         var teks = InputTeks.Text.Trim();
-        if (teks.Length == 0) return;
+        var note = InputNote.Text.Trim();
+
+        if (teks.Length == 0)
+        {
+            InputTeks.Focus();
+            return;
+        }
 
         var timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
 
@@ -44,23 +57,32 @@ public partial class MainWindow : Window
             bool fileBaru = !File.Exists(_pathCsv);
             using var writer = new StreamWriter(_pathCsv, true, new UTF8Encoding(true));
 
-            if (fileBaru) writer.WriteLine("timestamp,teks");
-            writer.WriteLine($"{timestamp},{EscapeCsv(teks)}");
+            if (fileBaru) writer.WriteLine("timestamp,project,teks,note");
+            writer.WriteLine(
+                $"{timestamp},{EscapeCsv(project)},{EscapeCsv(teks)},{EscapeCsv(note)}");
         }
-        catch (IOException ex)
+        catch (IOException)
         {
-            MessageBox.Show($"Gagal menyimpan: {ex.Message}");
+            MessageBox.Show(
+                "File CSV sedang dibuka di program lain (mungkin Excel).\n" +
+                "Tutup dulu, lalu tekan Simpan lagi. Isi inputmu belum hilang.",
+                "Tidak bisa menyimpan");
             return;
         }
 
-        DaftarEntri.Items.Insert(0, $"{timestamp}   {teks}");
+        var tampilan = $"{timestamp}\n[{project}] {teks}";
+        if (note.Length > 0) tampilan += "\n" + note;
+        DaftarEntri.Items.Insert(0, tampilan);
+
         InputTeks.Clear();
+        InputNote.Clear();
         InputTeks.Focus();
     }
 
     private static string EscapeCsv(string nilai)
     {
-        if (nilai.Contains(',') || nilai.Contains('"'))
+        if (nilai.Contains(',') || nilai.Contains('"') ||
+            nilai.Contains('\n') || nilai.Contains('\r'))
             return "\"" + nilai.Replace("\"", "\"\"") + "\"";
 
         return nilai;
