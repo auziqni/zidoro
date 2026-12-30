@@ -76,7 +76,7 @@
   - butuh: S12
   - kerjakan: simpan satu baris saat durasi fokus melebihi `pomodoro.cancelTime`; tangani kegagalan tanpa menghentikan timer
   - selesai jika: kriteria fitur penyimpanan database lolos
-- [ ] S14 Tampilkan daftar project lama
+- [x] S14 Tampilkan daftar project lama
   - fitur: input project
   - butuh: S13
   - kerjakan: ambil nama project dari database sebagai pilihan
