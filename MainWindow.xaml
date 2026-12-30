@@ -4,5 +4,28 @@
         Title="Zidoro"
         Width="900"
         Height="560">
-    <Grid />
+    <StackPanel HorizontalAlignment="Center"
+                VerticalAlignment="Center">
+        <TextBlock x:Name="StateText"
+                   HorizontalAlignment="Center"
+                   FontSize="24"
+                   Text="IDLE" />
+        <TextBlock x:Name="RemainingText"
+                   Margin="0,8,0,20"
+                   HorizontalAlignment="Center"
+                   FontFamily="Consolas"
+                   FontSize="48"
+                   Text="00:00" />
+        <Button x:Name="StartButton"
+                Width="220"
+                Height="36"
+                Click="StartButton_Click"
+                Content="Start (25 min focus)" />
+        <Button x:Name="TestButton"
+                Width="220"
+                Height="36"
+                Margin="0,8,0,0"
+                Click="TestButton_Click"
+                Content="Test (10 sec / 5 sec)" />
+    </StackPanel>
 </Window>

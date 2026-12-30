@@ -20,11 +20,11 @@
 
 ## phase 2: logika sesi
 
-- [ ] S04 Buat timer dan state dasar
+- [x] S04 Buat timer dan state dasar
   - fitur: timer sesi
   - butuh: S03
-  - kerjakan: buat state `IDLE`, `FOCUS`, `BREAK` dengan waktu yang bisa dipersingkat untuk test
-  - selesai jika: test membuktikan alur fokus, break, lalu `IDLE`
+  - kerjakan: buat state `IDLE`, `FOCUS`, `BREAK` dan tombol uji berdurasi singkat sementara
+  - selesai jika: tombol uji menjalankan alur `IDLE`, `FOCUS`, `BREAK`, lalu kembali ke `IDLE`
 - [ ] S05 Tambahkan batal dan akhiri
   - fitur: timer sesi
   - butuh: S04
