@@ -37,13 +37,15 @@ public static class SessionDurationFormatter
 public sealed class SessionEndedEventArgs(
     TimeSpan focusDuration,
     DateTimeOffset startedAt,
-    DateTimeOffset focusEndedAt) : EventArgs
+    DateTimeOffset focusEndedAt,
+    string projectName) : EventArgs
 {
     public TimeSpan FocusDuration { get; } = focusDuration;
     public int FocusDurationSeconds { get; } = (int)Math.Floor(focusDuration.TotalSeconds);
     public string FocusDurationText => SessionDurationFormatter.Format(FocusDuration);
     public DateTimeOffset StartedAt { get; } = startedAt;
     public DateTimeOffset FocusEndedAt { get; } = focusEndedAt;
+    public string ProjectName { get; } = projectName;
     public SessionStatus Status { get; } = Classify(focusDuration);
     public bool ShouldPersist => Status != SessionStatus.NotSaved;
     public string StatusText => Status switch
@@ -90,6 +92,7 @@ public sealed class SessionTimer : IDisposable
     private long _breakStartedAtTimestamp;
     private DateTimeOffset _sessionStartedAt;
     private DateTimeOffset _breakStartedAt;
+    private string _projectName = "tanpa project";
     private TimeSpan _focusDuration;
     private TimeSpan _focusedBeforeCurrentPhase;
     private TimeSpan _cancelWindowDuration;
@@ -128,6 +131,13 @@ public sealed class SessionTimer : IDisposable
 
     public bool CanCancel =>
         State == SessionState.Focus && FocusElapsed <= _cancelWindowDuration;
+
+    public void SetProjectName(string? projectName)
+    {
+        _projectName = string.IsNullOrWhiteSpace(projectName)
+            ? "tanpa project"
+            : projectName.Trim();
+    }
 
     public TimeSpan Remaining
     {
@@ -316,7 +326,11 @@ public sealed class SessionTimer : IDisposable
 
     private void FinishSession(TimeSpan focusDuration, DateTimeOffset focusEndedAt)
     {
-        var result = new SessionEndedEventArgs(focusDuration, _sessionStartedAt, focusEndedAt);
+        var result = new SessionEndedEventArgs(
+            focusDuration,
+            _sessionStartedAt,
+            focusEndedAt,
+            _projectName);
         _timer.Stop();
         TransitionTo(SessionState.Idle);
         _phaseEndsAtTimestamp = 0;
@@ -326,10 +340,11 @@ public sealed class SessionTimer : IDisposable
         _breakStartedAt = default;
 
         Log.Information(
-            "Session ended with status {SessionStatus}, focus duration {FocusDuration} ({FocusDurationSeconds} seconds), started at {StartedAt}, focus ended at {FocusEndedAt}, and should persist {ShouldPersist}",
+            "Session ended with status {SessionStatus}, focus duration {FocusDuration} ({FocusDurationSeconds} seconds), project {ProjectName}, started at {StartedAt}, focus ended at {FocusEndedAt}, and should persist {ShouldPersist}",
             result.StatusText,
             result.FocusDurationText,
             result.FocusDurationSeconds,
+            result.ProjectName,
             result.StartedAt,
             result.FocusEndedAt,
             result.ShouldPersist);

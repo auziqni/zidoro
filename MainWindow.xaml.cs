@@ -1,6 +1,8 @@
 ﻿using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using Serilog;
 using WpfApplication = System.Windows.Application;
 using WpfMessageBox = System.Windows.MessageBox;
@@ -11,7 +13,11 @@ public partial class MainWindow : Window
 {
     private readonly SessionTimer _sessionTimer = new();
     private readonly TrayIconService _trayIcon;
+    private readonly LastProjectStore _lastProjectStore = new();
+    private readonly DispatcherTimer _projectSaveTimer;
     private GlobalHotKeyService? _showHotKey;
+    private string _lastSavedProject = string.Empty;
+    private bool _projectPersistenceUnavailable;
     private bool _isExiting;
 
     public MainWindow()
@@ -20,8 +26,12 @@ public partial class MainWindow : Window
         _trayIcon = new TrayIconService();
         _trayIcon.OpenRequested += TrayIcon_OpenRequested;
         _trayIcon.ExitRequested += TrayIcon_ExitRequested;
+        _projectSaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
+        _projectSaveTimer.Tick += ProjectSaveTimer_Tick;
         _sessionTimer.Updated += SessionTimer_Updated;
         SourceInitialized += MainWindow_SourceInitialized;
+        LoadLastProject();
+        ProjectTextBox.TextChanged += ProjectTextBox_TextChanged;
         UpdateTimerDisplay();
     }
 
@@ -29,12 +39,15 @@ public partial class MainWindow : Window
     {
         if (!_isExiting)
         {
+            SaveLastProject();
             e.Cancel = true;
             Hide();
             Log.Information("Main window hidden to tray");
             return;
         }
 
+        SaveLastProject();
+        _projectSaveTimer.Stop();
         _sessionTimer.Dispose();
         _showHotKey?.Dispose();
         _trayIcon.Dispose();
@@ -43,6 +56,7 @@ public partial class MainWindow : Window
 
     private void StartButton_Click(object sender, RoutedEventArgs e)
     {
+        SaveLastProject();
         _sessionTimer.Start(
             TimeSpan.FromSeconds(30),
             TimeSpan.FromSeconds(10),
@@ -76,6 +90,18 @@ public partial class MainWindow : Window
     private void SessionTimer_Updated(object? sender, EventArgs e)
     {
         UpdateTimerDisplay();
+    }
+
+    private void ProjectTextBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    {
+        _sessionTimer.SetProjectName(ProjectTextBox.Text);
+        _projectSaveTimer.Stop();
+        _projectSaveTimer.Start();
+    }
+
+    private void ProjectSaveTimer_Tick(object? sender, EventArgs e)
+    {
+        SaveLastProject();
     }
 
     private void MainWindow_SourceInitialized(object? sender, EventArgs e)
@@ -124,6 +150,57 @@ public partial class MainWindow : Window
         }
 
         Activate();
+    }
+
+    private void LoadLastProject()
+    {
+        try
+        {
+            _lastSavedProject = _lastProjectStore.Load();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _projectPersistenceUnavailable = true;
+            Log.Error(exception, "Could not load the last project");
+            WpfMessageBox.Show(
+                this,
+                "The last project could not be loaded or saved. Project changes will only remain available until the app exits.",
+                "Project storage unavailable",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+
+        ProjectTextBox.Text = _lastSavedProject;
+        _sessionTimer.SetProjectName(_lastSavedProject);
+    }
+
+    private void SaveLastProject()
+    {
+        _projectSaveTimer.Stop();
+        if (_projectPersistenceUnavailable || ProjectTextBox.Text == _lastSavedProject)
+        {
+            return;
+        }
+
+        try
+        {
+            _lastProjectStore.Save(ProjectTextBox.Text);
+            _lastSavedProject = ProjectTextBox.Text;
+            Log.Information(
+                "Project selection changed to {ProjectName}",
+                string.IsNullOrWhiteSpace(_lastSavedProject) ? "tanpa project" : _lastSavedProject.Trim());
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _projectPersistenceUnavailable = true;
+            Log.Error(exception, "Could not save the last project");
+            WpfMessageBox.Show(
+                this,
+                "The project could not be saved locally. Project changes will only remain available until the app exits.",
+                "Project storage unavailable",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
     }
 
     private void UpdateTimerDisplay()

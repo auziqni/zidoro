@@ -12,6 +12,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <TextBlock Text="zidoro"
@@ -35,6 +36,15 @@
         </StackPanel>
 
         <StackPanel Grid.Row="2"
+                    Margin="0,0,0,16">
+            <TextBlock Margin="0,0,0,6"
+                       Text="Project" />
+            <TextBox x:Name="ProjectTextBox"
+                     Height="34"
+                     Padding="8,4" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="3"
                     HorizontalAlignment="Center">
             <Button x:Name="StartButton"
                     Width="220"

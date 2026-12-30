@@ -87,6 +87,7 @@ Status hanya ditentukan oleh durasi fokus aktual.
 #### rules
 
 - Sesi baru memakai project sesi sebelumnya, juga setelah app atau laptop restart.
+- Aplikasi menyimpan project terakhir secara lokal.
 - Project dapat diganti selama fokus, hyper focus, dan break.
 - Project lama dapat dipilih dari daftar.
 - Project tidak wajib diisi. Project kosong disimpan sebagai `tanpa project`.
@@ -217,6 +218,6 @@ PostgreSQL sudah terpasang di PC. App hanya terhubung, memakai satu tabel `sessi
 
 - [asumsi] Tabel bernama `sessions` dengan tipe kolom seperti di bagian `data`.
 - [asumsi] Koneksi database diatur di `%LOCALAPPDATA%\zidoro\config.json`.
-- [asumsi] Project terakhir disimpan lokal agar tetap terisi saat database mati.
+- [asumsi] Project terakhir disimpan di `%LOCALAPPDATA%\zidoro\last-project.txt`.
 - [asumsi] Daftar project lama diambil dari database.
 - [asumsi] Saat `IDLE`, project dapat diganti dan input task nonaktif.

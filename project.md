@@ -33,7 +33,7 @@
 - [planned] (mvp01) timer sesi: menghitung fokus 25 menit dan break 5 menit.
 - [planned] (mvp01) hyper focus: melanjutkan sesi fokus melewati 25 menit.
 - [planned] (mvp01) status sesi: menentukan status sesi dari durasi fokus.
-- [planned] (mvp01) input project: mengisi project dan memilih project lama.
+- [doing] (mvp01) input project: mengisi project dan memilih project lama.
 - [planned] (mvp01) daftar task: menambah task dengan Enter dan menghapus dengan tombol x.
 - [planned] (mvp01) tray dan hotkey: menjalankan aplikasi di background dengan akses cepat.
 - [planned] (mvp01) notifikasi: menampilkan banner dan suara pada waktu penting.
