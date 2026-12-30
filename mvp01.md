@@ -46,10 +46,10 @@ Pengecualian warna ikon diatur di fitur notifikasi.
 
 #### acceptance
 
-- [ ] Timer tetap akurat saat window ditutup ke tray.
-- [ ] **Batal** selama `pomodoro.cancelTime` tidak menambah baris di database.
-- [ ] **Akhiri Sekarang** setelah `cancelTime` dan sebelum `focus` menyimpan sesi `not finish`.
-- [ ] Break yang habis tanpa aksi mengembalikan app ke `IDLE`.
+- [x] Timer tetap akurat saat window ditutup ke tray.
+- [x] **Batal** selama `pomodoro.cancelTime` tidak menambah baris di database.
+- [x] **Akhiri Sekarang** setelah `cancelTime` dan sebelum `focus` menyimpan sesi `not finish`.
+- [x] Break yang habis tanpa aksi mengembalikan app ke `IDLE`.
 
 ### hyper focus
 
@@ -62,9 +62,9 @@ Pengecualian warna ikon diatur di fitur notifikasi.
 
 #### acceptance
 
-- [ ] **More Time** pada menit ke-2 break membuat durasi fokus menjadi 27 menit.
-- [ ] `HYPER` menampilkan **End Now** dan **Ambil Break**.
-- [ ] **Ambil Break** lalu **End Now** tidak menambah waktu break ke durasi fokus.
+- [x] **More Time** pada menit ke-2 break membuat durasi fokus menjadi 27 menit.
+- [x] `HYPER` menampilkan **End Now** dan **Ambil Break**.
+- [x] **Ambil Break** lalu **End Now** tidak menambah waktu break ke durasi fokus.
 
 ### status sesi
 
@@ -81,10 +81,10 @@ Status ditentukan oleh durasi fokus aktual dibandingkan `pomodoro.cancelTime` da
 
 #### acceptance
 
-- [ ] Sesi yang melebihi `cancelTime` tetapi belum mencapai `focus` berstatus `not finish` dan disimpan.
-- [ ] Sesi yang tidak melebihi `cancelTime` tidak disimpan.
-- [ ] Sesi yang ditutup dari break pertama berstatus `selesai`.
-- [ ] Sesi yang berlanjut lewat **More Time** berstatus `hyper selesai`.
+- [x] Sesi yang melebihi `cancelTime` tetapi belum mencapai `focus` berstatus `not finish` dan disimpan.
+- [x] Sesi yang tidak melebihi `cancelTime` tidak disimpan.
+- [x] Sesi yang ditutup dari break pertama berstatus `selesai`.
+- [x] Sesi yang berlanjut lewat **More Time** berstatus `hyper selesai`.
 
 ### input project
 
@@ -98,9 +98,9 @@ Status ditentukan oleh durasi fokus aktual dibandingkan `pomodoro.cancelTime` da
 
 #### acceptance
 
-- [ ] Project terakhir tetap terisi setelah app dibuka ulang.
-- [ ] Project lama muncul di daftar pilihan.
-- [ ] Sesi dengan project kosong tersimpan sebagai `tanpa project`.
+- [x] Project terakhir tetap terisi setelah app dibuka ulang.
+- [x] Project lama muncul di daftar pilihan.
+- [x] Sesi dengan project kosong tersimpan sebagai `tanpa project`.
 
 ### daftar task
 
@@ -115,10 +115,10 @@ Status ditentukan oleh durasi fokus aktual dibandingkan `pomodoro.cancelTime` da
 
 #### acceptance
 
-- [ ] **Enter** menambahkan satu task ke daftar.
-- [ ] Tombol **x** menghapus task yang dipilih saja.
-- [ ] Teks yang belum di-Enter tidak tersimpan.
-- [ ] Daftar kosong saat sesi baru dimulai.
+- [x] **Enter** menambahkan satu task ke daftar.
+- [x] Tombol **x** menghapus task yang dipilih saja.
+- [x] Teks yang belum di-Enter tidak tersimpan.
+- [x] Daftar kosong saat sesi baru dimulai.
 
 ### tray dan hotkey
 
@@ -131,9 +131,9 @@ Status ditentukan oleh durasi fokus aktual dibandingkan `pomodoro.cancelTime` da
 
 #### acceptance
 
-- [ ] Warna ikon sesuai tabel `states`.
-- [ ] `Ctrl+Alt+P` membuka window.
-- [ ] Membuka app kedua kali tidak membuat instance baru.
+- [x] Warna ikon sesuai tabel `states`.
+- [x] `Ctrl+Alt+P` membuka window.
+- [x] Membuka app kedua kali tidak membuat instance baru.
 
 ### status bar
 
@@ -146,9 +146,9 @@ Status ditentukan oleh durasi fokus aktual dibandingkan `pomodoro.cancelTime` da
 
 #### acceptance
 
-- [ ] Status PostgreSQL berubah menjadi `ready` atau `unavailable` setelah inisialisasi.
-- [ ] Log info, warning, dan error terbaru tampil di status bar.
-- [ ] Pesan panjang dapat dibaca penuh melalui tooltip.
+- [x] Status PostgreSQL berubah menjadi `ready` atau `unavailable` setelah inisialisasi.
+- [x] Log info, warning, dan error terbaru tampil di status bar.
+- [x] Pesan panjang dapat dibaca penuh melalui tooltip.
 
 ### notifikasi
 
@@ -166,9 +166,9 @@ Status ditentukan oleh durasi fokus aktual dibandingkan `pomodoro.cancelTime` da
 
 #### acceptance
 
-- [ ] Banner dan suara muncul pada kelipatan pertama durasi `pomodoro.focus` tanpa me-minimize window.
-- [ ] Klik isi toast membuka window; tombol aksi menjalankan aksi yang sama dengan tombol window.
-- [ ] Notifikasi tetap muncul di setiap kelipatan durasi `pomodoro.focus`; mulai milestone ke-3, notifikasi memakai notif hyper.
+- [x] Banner dan suara muncul pada kelipatan pertama durasi `pomodoro.focus` tanpa me-minimize window.
+- [x] Klik isi toast membuka window; tombol aksi menjalankan aksi yang sama dengan tombol window.
+- [x] Notifikasi tetap muncul di setiap kelipatan durasi `pomodoro.focus`; mulai milestone ke-3, notifikasi memakai notif hyper.
 
 ### penanganan sistem
 
@@ -179,9 +179,9 @@ Status ditentukan oleh durasi fokus aktual dibandingkan `pomodoro.cancelTime` da
 
 #### acceptance
 
-- [ ] Lock pada menit ke-10 menyimpan sesi `not finish`.
-- [ ] Sleep saat `HYPER` menyimpan sesi `hyper selesai`.
-- [ ] Quit sebelum menit ke-5 tidak menyimpan apa pun.
+- [x] Lock pada menit ke-10 menyimpan sesi `not finish`.
+- [x] Sleep saat `HYPER` menyimpan sesi `hyper selesai`.
+- [x] Quit sebelum menit ke-5 tidak menyimpan apa pun.
 
 ### penyimpanan database
 
@@ -194,10 +194,10 @@ Status ditentukan oleh durasi fokus aktual dibandingkan `pomodoro.cancelTime` da
 
 #### acceptance
 
-- [ ] Tabel terbuat saat app pertama kali terhubung.
-- [ ] Satu sesi yang melebihi `pomodoro.cancelTime` menghasilkan tepat satu baris.
-- [ ] Sesi yang tidak melebihi `pomodoro.cancelTime` tidak menghasilkan baris.
-- [ ] App tetap berjalan saat PostgreSQL mati, dan error tercatat di log.
+- [x] Tabel terbuat saat app pertama kali terhubung.
+- [x] Satu sesi yang melebihi `pomodoro.cancelTime` menghasilkan tepat satu baris.
+- [x] Sesi yang tidak melebihi `pomodoro.cancelTime` tidak menghasilkan baris.
+- [x] App tetap berjalan saat PostgreSQL mati, dan error tercatat di log.
 
 ### log aktivitas
 
@@ -207,10 +207,10 @@ Status ditentukan oleh durasi fokus aktual dibandingkan `pomodoro.cancelTime` da
 
 #### acceptance
 
-- [ ] File log dibuat saat app dibuka.
-- [ ] File log berganti setiap hari atau saat mencapai 10 MB.
-- [ ] Jumlah file log tidak lebih dari 14.
-- [ ] Password database tidak muncul di log.
+- [x] File log dibuat saat app dibuka.
+- [x] File log berganti setiap hari atau saat mencapai 10 MB.
+- [x] Jumlah file log tidak lebih dari 14.
+- [x] Password database tidak muncul di log.
 
 ## data
 
@@ -263,6 +263,4 @@ Saat aplikasi dibuka, aplikasi membaca konfigurasi, menghubungkan ke PostgreSQL,
 
 ## open questions
 
-- [asumsi] Project terakhir disimpan di `%LOCALAPPDATA%\zidoro\last-project.txt`.
-- [asumsi] Daftar project lama diambil dari database.
-- [asumsi] Saat `IDLE`, project dapat diganti dan input task nonaktif.
+- belum ada

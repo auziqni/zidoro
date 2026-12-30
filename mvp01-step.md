@@ -94,12 +94,12 @@
   - butuh: S15
   - kerjakan: hubungkan **End Now**, **More Time**, dan klik banner
   - selesai jika: aksi banner sama dengan tombol window
-- [ ] S17 Buat notifikasi kontras
+- [x] S17 Buat notifikasi kontras
   - fitur: notifikasi
   - butuh: S16
   - kerjakan: terapkan notif hyper mulai kelipatan ke-3 durasi `pomodoro.focus`
   - selesai jika: notifikasi tetap muncul di setiap kelipatan durasi focus dan notif hyper dipakai mulai kelipatan ke-3
-- [ ] S18 Tangani event sistem
+- [x] S18 Tangani event sistem
   - fitur: penanganan sistem
   - butuh: S17
   - kerjakan: tangani lock/unlock, sleep/wake, quit, dan shutdown; akhiri sesi sesuai state dan catat event PC pada level `DEBUG`
@@ -107,12 +107,12 @@
 
 ## phase 6: verifikasi
 
-- [ ] S19 Lengkapi catatan log
+- [x] S19 Lengkapi catatan log
   - fitur: log aktivitas
   - butuh: S18
   - kerjakan: periksa semua kejadian di bagian `logging` sudah tercatat
   - selesai jika: kriteria fitur log aktivitas lolos
-- [ ] S20 Uji penerimaan
+- [x] S20 Uji penerimaan
   - fitur: fondasi
   - butuh: S19
   - kerjakan: jalankan semua checklist `acceptance` dengan durasi asli

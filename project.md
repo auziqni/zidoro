@@ -8,8 +8,8 @@
 | Target User     | Developer pengguna Windows 11                                                                                   |
 | Solution        | Aplikasi Pomodoro fleksibel yang berjalan di background dan mencatat sesi fokus                                 |
 | Tech Stack      | C# (.NET 10), WPF, PostgreSQL lokal, Serilog, VS Code                                                           |
-| Status          | Planning                                                                                                        |
-| Active Revision | rev-01 (2026-12-31)                                                                                            |
+| Status          | In Progress                                                                                                     |
+| Active Revision | rev-02 (2026-12-31)                                                                                            |
 
 ## files
 
@@ -19,8 +19,8 @@
 
 ## glossary
 
-- sesi: satu waktu fokus yang tidak terputus break dan dicatat sebagai satu baris data.
-- break: jeda yang durasinya diatur oleh `pomodoro.break` dan tidak dihitung dalam sesi.
+- sesi: rangkaian fokus yang dicatat sebagai satu baris dan dapat berlanjut setelah break melalui More Time.
+- break: jeda berdurasi `pomodoro.break`; waktunya dihitung sebagai fokus hanya jika More Time dipilih.
 - hyper focus: kelanjutan sesi fokus melewati `pomodoro.focus` melalui tombol More Time.
 - project: nama kelompok pekerjaan yang menaungi banyak sesi.
 - task: satu hal yang dikerjakan dan dicatat dalam daftar milik sesi.
@@ -30,17 +30,17 @@
 
 ### features
 
-- [planned] (mvp01) timer sesi: menghitung fokus dan break sesuai object `pomodoro`.
-- [planned] (mvp01) hyper focus: melanjutkan sesi fokus melewati target `pomodoro.focus`.
-- [planned] (mvp01) status sesi: menentukan status sesi dari durasi fokus.
-- [doing] (mvp01) input project: mengisi project dan memilih project lama.
-- [doing] (mvp01) daftar task: menambah task dengan Enter dan menghapus dengan tombol x.
-- [doing] (mvp01) status bar: menampilkan status database dan pesan log terbaru.
-- [planned] (mvp01) tray dan hotkey: menjalankan aplikasi di background dengan akses cepat.
-- [planned] (mvp01) notifikasi: menampilkan banner dan suara pada waktu penting.
-- [planned] (mvp01) penanganan sistem: menutup sesi saat lock, sleep, quit, atau shutdown.
-- [doing] (mvp01) penyimpanan database: menyimpan setiap sesi ke PostgreSQL lokal.
-- [planned] (mvp01) log aktivitas: mencatat aktivitas aplikasi ke file rolling.
+- [done] (mvp01) timer sesi: menghitung fokus dan break sesuai object `pomodoro`.
+- [done] (mvp01) hyper focus: melanjutkan sesi fokus melewati target `pomodoro.focus`.
+- [done] (mvp01) status sesi: menentukan status sesi dari durasi fokus.
+- [done] (mvp01) input project: mengisi project dan memilih project lama.
+- [done] (mvp01) daftar task: menambah task dengan Enter dan menghapus dengan tombol x.
+- [done] (mvp01) status bar: menampilkan status database dan pesan log terbaru.
+- [done] (mvp01) tray dan hotkey: menjalankan aplikasi di background dengan akses cepat.
+- [done] (mvp01) notifikasi: mengirim toast pada milestone fokus dan saat break habis.
+- [done] (mvp01) penanganan sistem: mengakhiri sesi saat lock, sleep, quit, atau shutdown.
+- [done] (mvp01) penyimpanan database: menyimpan sesi ke PostgreSQL lokal.
+- [done] (mvp01) log aktivitas: mencatat aktivitas aplikasi ke file rolling.
 
 ### decisions
 
@@ -74,10 +74,14 @@
   - alasan: pemilik proyek ingin semua aktivitas aplikasi bisa ditelusuri.
 - rotasi log: log berganti harian, maksimal 10 MB per file, dan menyimpan 14 file.
   - alasan: ukuran log perlu tetap terbatas.
-- level log: log memakai `INFO`, `WARNING`, dan `ERROR` beserta stack trace.
-  - alasan: level log memisahkan aktivitas biasa dari masalah.
+- level log: log memakai `DEBUG`, `INFO`, `WARNING`, `ERROR`, dan metadata `SUCCESS`.
+  - alasan: level log memisahkan diagnostik, aktivitas, masalah, dan hasil penyimpanan.
 - isi log: log mencatat nama project dan teks task.
   - alasan: sesi yang gagal tersimpan bisa disalin manual dari log.
+- notifikasi fokus: notifikasi muncul di setiap kelipatan `pomodoro.focus`; notif hyper mulai kelipatan ketiga.
+  - alasan: milestone notifikasi mengikuti durasi fokus konfigurasi.
+- event sistem: lock, sleep, quit, dan shutdown mengakhiri sesi; unlock dan wake tidak memulai sesi baru.
+  - alasan: sesi tidak boleh berjalan tanpa pengawasan saat perangkat terkunci atau tidur.
 
 ### constraints
 
@@ -164,6 +168,51 @@
   - durasi database berubah dari `durasi_fokus_menit` menjadi `durasi_fokus_detik`.
   - log menampilkan durasi dengan format `menit:detik`.
 
+### rev-02 (2026-12-31)
+
+#### feature
+
+- [MOD] (mvp01) timer sesi: dari planned menjadi done.
+- [MOD] (mvp01) hyper focus: dari planned menjadi done.
+- [MOD] (mvp01) status sesi: dari planned menjadi done.
+- [MOD] (mvp01) input project: dari doing menjadi done.
+- [MOD] (mvp01) daftar task: dari doing menjadi done.
+- [MOD] (mvp01) status bar: dari doing menjadi done.
+- [MOD] (mvp01) tray dan hotkey: dari planned menjadi done.
+- [MOD] (mvp01) notifikasi: dari planned menjadi done.
+- [MOD] (mvp01) penanganan sistem: dari planned menjadi done.
+- [MOD] (mvp01) penyimpanan database: dari doing menjadi done.
+- [MOD] (mvp01) log aktivitas: dari planned menjadi done.
+
+#### feature explanation
+
+- **penutupan MVP 01**
+  - alasan: pemilik proyek mengonfirmasi S19 dan S20 setelah pengujian manual.
+  - seluruh fitur MVP 01 memenuhi kriteria penerimaan.
+- **definisi sesi dan break**
+  - alasan: glosarium harus mencerminkan alur More Time yang berlaku.
+  - [MOD] sesi: dari fokus tanpa break menjadi rangkaian fokus yang dapat berlanjut setelah break melalui More Time.
+  - [MOD] break: dari jeda yang tidak dihitung dalam sesi menjadi jeda yang waktunya dihitung sebagai fokus hanya jika More Time dipilih.
+- **notifikasi fokus**
+  - alasan: milestone notifikasi perlu mengikuti konfigurasi Pomodoro.
+  - notif hyper mulai pada kelipatan ketiga durasi `pomodoro.focus`.
+- **event siklus hidup PC**
+  - alasan: sesi fokus harus berakhir saat lock, sleep, quit, atau shutdown.
+  - event PC dicatat pada level `DEBUG`; unlock dan wake tidak memulai sesi otomatis.
+
 ## chronicle
 
-- belum ada MVP yang selesai
+### mvp01 (selesai: 2026-12-31)
+
+- referensi: `mvp01.md`
+- timer sesi
+- hyper focus
+- status sesi
+- input project
+- daftar task
+- status bar
+- tray dan hotkey
+- notifikasi
+- penanganan sistem
+- penyimpanan database
+- log aktivitas

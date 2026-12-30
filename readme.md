@@ -2,13 +2,13 @@
 
 Aplikasi Pomodoro fleksibel untuk Windows 11 yang berjalan di background dan mencatat sesi fokus.
 
-> **Status:** Planning. Spesifikasi MVP 01 sudah disusun, fondasi project WPF mulai dikerjakan.
+> **Status:** MVP 01 selesai. MVP 02 dan MVP 03 masih direncanakan.
 
 ## Latar belakang
 
 Waktu mudah hilang tanpa disadari: kadang tidak produktif, kadang terlalu fokus hingga lupa bergerak. zidoro memberi penanda waktu tanpa memaksa berhenti saat sedang fokus.
 
-## Fitur yang direncanakan (MVP 01)
+## Fitur MVP 01
 
 - Durasi fokus, break, dan jendela pembatalan dapat diatur dalam detik melalui konfigurasi.
 - Hyper focus untuk melanjutkan sesi melewati target fokus yang dikonfigurasi.
