@@ -26,6 +26,13 @@
                 Height="36"
                 Margin="0,8,0,0"
                 Click="TestButton_Click"
-                Content="Test (10 sec / 5 sec)" />
+                Content="Test (30 sec focus)" />
+        <Button x:Name="SessionActionButton"
+                Width="220"
+                Height="36"
+                Margin="0,8,0,0"
+                Click="SessionActionButton_Click"
+                Content="Batal"
+                IsEnabled="False" />
     </StackPanel>
 </Window>

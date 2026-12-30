@@ -11,18 +11,50 @@ public enum SessionState
     Break
 }
 
+public sealed class SessionEndedEventArgs(TimeSpan focusDuration) : EventArgs
+{
+    public TimeSpan FocusDuration { get; } = focusDuration;
+}
+
 public sealed class SessionTimer : IDisposable
 {
     private static readonly TimeSpan DefaultFocusDuration = TimeSpan.FromMinutes(25);
     private static readonly TimeSpan DefaultBreakDuration = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan DefaultCancelWindow = TimeSpan.FromMinutes(5);
 
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private long _phaseEndsAtTimestamp;
+    private long _focusStartedAtTimestamp;
+    private TimeSpan _focusDuration;
+    private TimeSpan _cancelWindowDuration;
     private TimeSpan _breakDuration;
 
     public event EventHandler? Updated;
+    public event EventHandler<SessionEndedEventArgs>? SessionEnded;
 
     public SessionState State { get; private set; } = SessionState.Idle;
+
+    public TimeSpan FocusElapsed
+    {
+        get
+        {
+            if (State == SessionState.Idle)
+            {
+                return TimeSpan.Zero;
+            }
+
+            if (State == SessionState.Break)
+            {
+                return _focusDuration;
+            }
+
+            TimeSpan elapsed = FromTimestampTicks(Stopwatch.GetTimestamp() - _focusStartedAtTimestamp);
+            return elapsed > _focusDuration ? _focusDuration : elapsed;
+        }
+    }
+
+    public bool CanCancel =>
+        State == SessionState.Focus && FocusElapsed <= _cancelWindowDuration;
 
     public TimeSpan Remaining
     {
@@ -50,7 +82,7 @@ public sealed class SessionTimer : IDisposable
         Start(DefaultFocusDuration, DefaultBreakDuration);
     }
 
-    public void Start(TimeSpan focusDuration, TimeSpan breakDuration)
+    public void Start(TimeSpan focusDuration, TimeSpan breakDuration, TimeSpan? cancelWindowDuration = null)
     {
         if (State != SessionState.Idle)
         {
@@ -67,15 +99,55 @@ public sealed class SessionTimer : IDisposable
             throw new ArgumentOutOfRangeException(nameof(breakDuration), "Duration must be greater than zero.");
         }
 
+        TimeSpan effectiveCancelWindow = cancelWindowDuration ??
+            (focusDuration < DefaultCancelWindow ? focusDuration : DefaultCancelWindow);
+        if (effectiveCancelWindow < TimeSpan.Zero || effectiveCancelWindow > focusDuration)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(cancelWindowDuration),
+                "The cancel window must be between zero and the focus duration.");
+        }
+
+        _focusDuration = focusDuration;
+        _cancelWindowDuration = effectiveCancelWindow;
         _breakDuration = breakDuration;
-        _phaseEndsAtTimestamp = Stopwatch.GetTimestamp() + ToTimestampTicks(focusDuration);
+        _focusStartedAtTimestamp = Stopwatch.GetTimestamp();
+        _phaseEndsAtTimestamp = _focusStartedAtTimestamp + ToTimestampTicks(focusDuration);
         TransitionTo(SessionState.Focus);
         Log.Information(
-            "Session timer started with focus duration {FocusDuration} and break duration {BreakDuration}",
+            "Session timer started with focus duration {FocusDuration}, break duration {BreakDuration}, and cancel window {CancelWindowDuration}",
             focusDuration,
-            breakDuration);
+            breakDuration,
+            effectiveCancelWindow);
         _timer.Start();
         Updated?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void Cancel()
+    {
+        if (!CanCancel)
+        {
+            throw new InvalidOperationException("The session can only be cancelled during the cancel window.");
+        }
+
+        TimeSpan focusDuration = FocusElapsed;
+        _timer.Stop();
+        TransitionTo(SessionState.Idle);
+        _phaseEndsAtTimestamp = 0;
+        _focusStartedAtTimestamp = 0;
+        Log.Information("Session cancelled after {FocusDuration}", focusDuration);
+        Updated?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void EndNow()
+    {
+        if (State == SessionState.Idle)
+        {
+            throw new InvalidOperationException("There is no active session to end.");
+        }
+
+        TimeSpan focusDuration = FocusElapsed;
+        FinishSession(focusDuration);
     }
 
     public void Dispose()
@@ -102,11 +174,20 @@ public sealed class SessionTimer : IDisposable
             }
             else
             {
-                TransitionTo(SessionState.Idle);
-                _phaseEndsAtTimestamp = 0;
-                _timer.Stop();
+                FinishSession(_focusDuration);
             }
         }
+    }
+
+    private void FinishSession(TimeSpan focusDuration)
+    {
+        _timer.Stop();
+        TransitionTo(SessionState.Idle);
+        _phaseEndsAtTimestamp = 0;
+        _focusStartedAtTimestamp = 0;
+        Log.Information("Session ended with focus duration {FocusDuration}", focusDuration);
+        SessionEnded?.Invoke(this, new SessionEndedEventArgs(focusDuration));
+        Updated?.Invoke(this, EventArgs.Empty);
     }
 
     private void TransitionTo(SessionState nextState)
@@ -122,4 +203,7 @@ public sealed class SessionTimer : IDisposable
 
     private static long ToTimestampTicks(TimeSpan duration) =>
         (long)Math.Ceiling(duration.TotalSeconds * Stopwatch.Frequency);
+
+    private static TimeSpan FromTimestampTicks(long timestampTicks) =>
+        TimeSpan.FromSeconds((double)timestampTicks / Stopwatch.Frequency);
 }
