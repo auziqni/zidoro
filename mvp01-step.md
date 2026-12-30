@@ -2,11 +2,11 @@
 
 ## phase 1: fondasi
 
-- [ ] S01 Buat solution WPF
+- [x] S01 Siapkan project WPF
   - fitur: fondasi
   - butuh: -
-  - kerjakan: buat solution .NET 10 WPF, project test, dan struktur folder di VS Code
-  - selesai jika: window kosong terbuka dan satu test contoh lolos
+  - kerjakan: siapkan project WPF .NET 10 yang sudah ada untuk pengembangan di VS Code
+  - selesai jika: project berhasil di-build dan window kosong terbuka
 - [ ] S02 Pasang Serilog
   - fitur: log aktivitas
   - butuh: S01

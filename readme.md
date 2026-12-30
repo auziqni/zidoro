@@ -2,7 +2,7 @@
 
 Aplikasi Pomodoro fleksibel untuk Windows 11 yang berjalan di background dan mencatat sesi fokus.
 
-> **Status:** Planning. Spesifikasi MVP 01 sudah disusun, kode belum dibuat.
+> **Status:** Planning. Spesifikasi MVP 01 sudah disusun, fondasi project WPF mulai dikerjakan.
 
 ## Latar belakang
 
