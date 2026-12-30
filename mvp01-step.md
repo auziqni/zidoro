@@ -12,7 +12,7 @@
   - butuh: S01
   - kerjakan: atur file sink, rotasi, dan level sesuai `mvp01.md` bagian `logging`
   - selesai jika: file log berisi catatan app dibuka dan ditutup
-- [ ] S03 Batasi satu instance
+- [x] S03 Batasi satu instance
   - fitur: tray dan hotkey
   - butuh: S02
   - kerjakan: tolak instance kedua saat app sudah berjalan

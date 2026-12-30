@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using System.Threading;
 using System.Windows;
 using Serilog;
 
@@ -6,8 +7,21 @@ namespace zidoro;
 
 public partial class App : Application
 {
+    private const string InstanceMutexName = @"Local\zidoro";
+    private Mutex? _instanceMutex;
+
     protected override void OnStartup(StartupEventArgs e)
     {
+        var instanceMutex = new Mutex(initiallyOwned: true, InstanceMutexName, out bool createdNew);
+        if (!createdNew)
+        {
+            instanceMutex.Dispose();
+            Shutdown();
+            return;
+        }
+
+        _instanceMutex = instanceMutex;
+
         string logDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "zidoro",
@@ -34,9 +48,17 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
-        Log.Information("Application closed");
-        Log.CloseAndFlush();
-        base.OnExit(e);
+        try
+        {
+            Log.Information("Application closed");
+            Log.CloseAndFlush();
+            base.OnExit(e);
+        }
+        finally
+        {
+            _instanceMutex?.ReleaseMutex();
+            _instanceMutex?.Dispose();
+        }
     }
 }
 
