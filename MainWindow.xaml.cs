@@ -16,6 +16,7 @@ public partial class MainWindow : Window
     private readonly TrayIconService _trayIcon;
     private readonly LastProjectStore _lastProjectStore = new();
     private readonly PostgresDatabase _database = new();
+    private readonly WindowsToastNotificationService _notifications;
     private readonly StatusBarLogSink _statusBarLogSink;
     private readonly DispatcherTimer _projectSaveTimer;
     private readonly ObservableCollection<SessionTask> _sessionTasks = new();
@@ -31,7 +32,9 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        _statusBarLogSink = ((App)WpfApplication.Current).StatusBarLogSink;
+        var app = (App)WpfApplication.Current;
+        _notifications = app.Notifications;
+        _statusBarLogSink = app.StatusBarLogSink;
         _statusBarLogSink.EntryEmitted += StatusBarLogSink_EntryEmitted;
         DisplayStatusLog(_statusBarLogSink.LatestEntry);
         _trayIcon = new TrayIconService();
@@ -171,6 +174,19 @@ public partial class MainWindow : Window
 
     private void SessionActionButton_Click(object sender, RoutedEventArgs e)
     {
+        ApplySessionAction();
+    }
+
+    private void ApplySessionAction()
+    {
+        if (_sessionTimer.State == SessionState.Idle)
+        {
+            ApplicationLogger.Warning(
+                "Stale notification action",
+                "Ignored the session action because no session is active.");
+            return;
+        }
+
         if (_sessionTimer.CanCancel)
         {
             _sessionTimer.Cancel();
@@ -183,6 +199,11 @@ public partial class MainWindow : Window
 
     private void BreakActionButton_Click(object sender, RoutedEventArgs e)
     {
+        ApplyBreakAction();
+    }
+
+    private void ApplyBreakAction()
+    {
         if (_sessionTimer.State == SessionState.Break)
         {
             _sessionTimer.MoreTime();
@@ -191,6 +212,74 @@ public partial class MainWindow : Window
         {
             _sessionTimer.TakeBreak();
         }
+        else
+        {
+            ApplicationLogger.Warning(
+                "Stale notification action",
+                "Ignored the break action because the session is no longer in break or hyper focus.");
+        }
+    }
+
+    internal void HandleNotificationAction(string action)
+    {
+        switch (action)
+        {
+            case "open":
+                ShowWindow(this, EventArgs.Empty);
+                break;
+            case "cancel":
+                if (_sessionTimer.CanCancel)
+                {
+                    _sessionTimer.Cancel();
+                }
+                else
+                {
+                    LogStaleNotificationAction("cancel");
+                }
+                break;
+            case "end-now":
+                if (_sessionTimer.State != SessionState.Idle)
+                {
+                    _sessionTimer.EndNow();
+                }
+                else
+                {
+                    LogStaleNotificationAction("end-now");
+                }
+                break;
+            case "more-time":
+                if (_sessionTimer.State == SessionState.Break)
+                {
+                    _sessionTimer.MoreTime();
+                }
+                else
+                {
+                    LogStaleNotificationAction("more-time");
+                }
+                break;
+            case "take-break":
+                if (_sessionTimer.State == SessionState.Hyper)
+                {
+                    _sessionTimer.TakeBreak();
+                }
+                else
+                {
+                    LogStaleNotificationAction("take-break");
+                }
+                break;
+            default:
+                ApplicationLogger.Warning(
+                    "Unknown notification action",
+                    $"Ignored unsupported action '{action}'.");
+                break;
+        }
+    }
+
+    private static void LogStaleNotificationAction(string action)
+    {
+        ApplicationLogger.Warning(
+            "Stale notification action",
+            $"Ignored '{action}' because the session is no longer in the required state.");
     }
 
     private void AddTaskButton_Click(object sender, RoutedEventArgs e)
@@ -231,19 +320,46 @@ public partial class MainWindow : Window
     private void SessionTimer_FocusMilestoneReached(object? sender, FocusMilestoneEventArgs e)
     {
         string minutes = e.Milestone.TotalMinutes.ToString("0");
-        _trayIcon.ShowNotification(
+        _notifications.Show(
             $"{minutes} minutes focused",
-            $"You have reached {minutes} minutes of focus.");
+            $"You have reached {minutes} minutes of focus.",
+            GetNotificationActions(),
+            isSpecial: e.IsSpecial);
     }
 
     private void SessionTimer_FocusEnded(object? sender, EventArgs e)
     {
-        _trayIcon.ShowNotification("Focus ended", "Your focus timer is over. Break has started.");
+        _notifications.Show(
+            "Focus ended",
+            "Your focus timer is over. Break has started.",
+            GetNotificationActions());
     }
 
     private void SessionTimer_BreakEnded(object? sender, EventArgs e)
     {
-        _trayIcon.ShowNotification("Break ended", "Your break is over.");
+        _notifications.Show("Break ended", "Your break is over.");
+    }
+
+    private IReadOnlyList<WindowsToastAction> GetNotificationActions()
+    {
+        return _sessionTimer.State switch
+        {
+            SessionState.Focus when _sessionTimer.CanCancel =>
+                [new WindowsToastAction("Batal", "cancel")],
+            SessionState.Focus =>
+                [new WindowsToastAction("Akhiri Sekarang", "end-now")],
+            SessionState.Break =>
+                [
+                    new WindowsToastAction("End Now", "end-now"),
+                    new WindowsToastAction("More Time", "more-time")
+                ],
+            SessionState.Hyper =>
+                [
+                    new WindowsToastAction("End Now", "end-now"),
+                    new WindowsToastAction("Ambil Break", "take-break")
+                ],
+            _ => Array.Empty<WindowsToastAction>()
+        };
     }
 
     private void ProjectComboBox_TextChanged(

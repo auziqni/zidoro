@@ -29,6 +29,7 @@ Waktu mudah hilang tanpa disadari: kadang tidak produktif, kadang terlalu fokus 
 
 - Windows 11
 - .NET 10 SDK
+- Windows App SDK Runtime 2.7.2
 - PostgreSQL yang sudah terpasang dan berjalan
 
 ## Dokumentasi

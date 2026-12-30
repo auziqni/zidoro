@@ -1,8 +1,6 @@
-using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
-using System.Media;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
@@ -63,25 +61,6 @@ public sealed class TrayIconService : IDisposable
         ApplicationLogger.Information(
             $"Tray icon: {state.ToString().ToUpperInvariant()}",
             "The tray icon color was updated to match the session state.");
-    }
-
-    public void ShowNotification(string title, string description)
-    {
-        try
-        {
-            _notifyIcon.ShowBalloonTip(5000, title, description, ToolTipIcon.Info);
-            SystemSounds.Asterisk.Play();
-            ApplicationLogger.Information(
-                title,
-                $"Windows notification displayed: {description}");
-        }
-        catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
-        {
-            ApplicationLogger.Error(
-                "Windows notification failed",
-                $"Could not display notification '{title}'.",
-                exception);
-        }
     }
 
     public void Dispose()

@@ -11,8 +11,10 @@ public partial class App : WpfApplication
     private const string InstanceMutexName = @"Local\zidoro";
     private Mutex? _instanceMutex;
     private readonly StatusBarLogSink _statusBarLogSink = new();
+    private readonly WindowsToastNotificationService _notifications = new();
 
     public StatusBarLogSink StatusBarLogSink => _statusBarLogSink;
+    public WindowsToastNotificationService Notifications => _notifications;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -46,6 +48,8 @@ public partial class App : WpfApplication
                 retainedFileCountLimit: 14)
             .CreateLogger();
 
+        _notifications.ActionInvoked += Notifications_ActionInvoked;
+        _notifications.Register();
         ApplicationLogger.Information("Application opened", "The application has started.");
         base.OnStartup(e);
     }
@@ -54,6 +58,7 @@ public partial class App : WpfApplication
     {
         try
         {
+            _notifications.Dispose();
             ApplicationLogger.Information("Application closed", "The application is shutting down.");
             Log.CloseAndFlush();
             base.OnExit(e);
@@ -63,6 +68,17 @@ public partial class App : WpfApplication
             _instanceMutex?.ReleaseMutex();
             _instanceMutex?.Dispose();
         }
+    }
+
+    private void Notifications_ActionInvoked(string action)
+    {
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (MainWindow is MainWindow mainWindow)
+            {
+                mainWindow.HandleNotificationAction(action);
+            }
+        }));
     }
 }
 

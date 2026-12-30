@@ -154,19 +154,21 @@ Status ditentukan oleh durasi fokus aktual dibandingkan `pomodoro.cancelTime` da
 
 #### rules
 
-- Banner Windows dan suara muncul saat timer fokus berakhir, pada kelipatan 25 menit fokus berikutnya, dan saat break habis.
-- Jika target fokus tepat pada kelipatan 25 menit, tampilkan satu notifikasi fokus saja.
-- Banner menit ke-25 memuat **End Now** dan **More Time**.
+- Banner Windows dan suara muncul saat timer fokus berakhir, pada setiap kelipatan durasi `pomodoro.focus` berikutnya, dan saat break habis.
+- Jika target fokus tepat pada kelipatan durasi `pomodoro.focus`, tampilkan satu notifikasi fokus saja.
+- Notifikasi adalah Windows toast native; klik isi toast membuka window.
+- Tombol toast mengikuti tombol yang tersedia pada state sesi; di `BREAK` tersedia **End Now** dan **More Time**.
+- Notifikasi saat break habis tidak memiliki aksi sesi karena sesi sudah berakhir.
 - Window tidak di-minimize, dan tidak ada popup paksa.
-- Mulai menit ke-75: suara berbeda, ikon merah, dan banner bertahan sampai ditutup.
+- Notifikasi tetap muncul di setiap kelipatan durasi `pomodoro.focus`. Mulai milestone ke-3 (3x durasi `pomodoro.focus`), notifikasi memakai notif hyper: suara alarm, ikon merah, dan banner bertahan sampai ditutup.
 - App tidak mengubah pengaturan Focus Windows.
 - Pengguna mematikan **Do not disturb**, aturan otomatisnya, dan **Turn on do not disturb** di Focus secara manual.
 
 #### acceptance
 
-- [ ] Banner dan suara muncul pada menit ke-25 tanpa me-minimize window.
-- [ ] Tombol pada banner berfungsi sama dengan tombol di window.
-- [ ] Notifikasi menit ke-75 berbeda jelas dari notifikasi biasa.
+- [ ] Banner dan suara muncul pada kelipatan pertama durasi `pomodoro.focus` tanpa me-minimize window.
+- [ ] Klik isi toast membuka window; tombol aksi menjalankan aksi yang sama dengan tombol window.
+- [ ] Notifikasi tetap muncul di setiap kelipatan durasi `pomodoro.focus`; mulai milestone ke-3, notifikasi memakai notif hyper.
 
 ### penanganan sistem
 

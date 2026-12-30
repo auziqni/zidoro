@@ -89,7 +89,7 @@
   - butuh: S14
   - kerjakan: tampilkan banner dan suara pada waktu di fitur notifikasi
   - selesai jika: banner muncul tanpa me-minimize window
-- [ ] S16 Tambahkan aksi banner
+- [x] S16 Tambahkan aksi banner
   - fitur: notifikasi
   - butuh: S15
   - kerjakan: hubungkan **End Now**, **More Time**, dan klik banner
@@ -97,8 +97,8 @@
 - [ ] S17 Buat notifikasi kontras
   - fitur: notifikasi
   - butuh: S16
-  - kerjakan: terapkan suara, ikon, dan banner khusus mulai menit ke-75
-  - selesai jika: notifikasi menit ke-75 berbeda jelas
+  - kerjakan: terapkan notif hyper mulai kelipatan ke-3 durasi `pomodoro.focus`
+  - selesai jika: notifikasi tetap muncul di setiap kelipatan durasi focus dan notif hyper dipakai mulai kelipatan ke-3
 - [ ] S18 Tangani event sistem
   - fitur: penanganan sistem
   - butuh: S17
