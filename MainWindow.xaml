@@ -5,103 +5,24 @@
     Title="Zidoro"
     Width="900"
     Height="560">
-    <Grid Margin="24">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
 
-        <!--  Area utama  -->
-        <Grid Grid.Column="0">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
+        <!--  Tampilan waktu  -->
+        <TextBlock
+            x:Name="TimeText"
+            HorizontalAlignment="Center"
+            FontFamily="Consolas"
+            FontSize="56"
+            Text="00:00" />
 
-            <Grid Grid.Row="0">
-                <TextBlock
-                    x:Name="TeksJam"
-                    HorizontalAlignment="Center"
-                    FontSize="48"
-                    Text="00:00:00" />
-                <Button
-                    x:Name="TombolSidebar"
-                    Padding="12,6"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Top"
-                    Click="ToggleSidebar_Click"
-                    Content="Tutup riwayat" />
-            </Grid>
+        <!--  Satu tombol: Start saat berhenti, Reset saat berjalan  -->
+        <Button
+            x:Name="ActionButton"
+            Width="120"
+            Height="36"
+            Margin="0,16,0,0"
+            Click="ActionButton_Click"
+            Content="Start" />
 
-            <StackPanel Grid.Row="1" Margin="0,24,0,0">
-                <TextBlock Text="Project" />
-                <TextBox
-                    x:Name="InputProject"
-                    Margin="0,4,0,12"
-                    Padding="8"
-                    FontSize="16" />
-
-                <TextBlock Text="Teks" />
-                <TextBox
-                    x:Name="InputTeks"
-                    Margin="0,4,0,12"
-                    Padding="8"
-                    FontSize="16" />
-
-                <TextBlock Text="Note" />
-                <TextBox
-                    x:Name="InputNote"
-                    Height="120"
-                    Margin="0,4,0,12"
-                    Padding="8"
-                    AcceptsReturn="True"
-                    FontSize="16"
-                    TextWrapping="Wrap"
-                    VerticalScrollBarVisibility="Auto" />
-
-                <Button
-                    Padding="20,8"
-                    HorizontalAlignment="Left"
-                    Click="Simpan_Click"
-                    Content="Simpan" />
-            </StackPanel>
-        </Grid>
-
-        <!--  Sidebar riwayat  -->
-        <Border
-            x:Name="Sidebar"
-            Grid.Column="1"
-            Width="300"
-            Margin="24,0,0,0"
-            Padding="16,0,0,0"
-            BorderBrush="LightGray"
-            BorderThickness="1,0,0,0">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <TextBlock
-                    FontSize="20"
-                    FontWeight="SemiBold"
-                    Text="Riwayat" />
-
-                <ListBox
-                    x:Name="DaftarEntri"
-                    Grid.Row="1"
-                    Margin="0,12,0,0"
-                    ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock
-                                Margin="0,4"
-                                Text="{Binding}"
-                                TextWrapping="Wrap" />
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </Grid>
-        </Border>
-    </Grid>
+    </StackPanel>
 </Window>

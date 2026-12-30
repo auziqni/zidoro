@@ -1,90 +1,75 @@
-﻿using System.IO;
-using System.Text;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Threading;
 
 namespace zidoro;
 
 public partial class MainWindow : Window
 {
-    private readonly DispatcherTimer _timerJam = new()
-    {
-        Interval = TimeSpan.FromSeconds(1)
-    };
+    // Lama hitung mundur. 10 detik agar mudah dicoba.
+    // Ganti menjadi TimeSpan.FromMinutes(25) kalau sudah selesai mencoba.
+    private static readonly TimeSpan Duration = TimeSpan.FromSeconds(10);
 
-    private readonly string _pathCsv = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
-        "zidoro_log.csv");
+    // Timer WPF yang memanggil Timer_Tick berulang kali (tiap 200 ms).
+    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(200) };
+
+    private DateTime _endTime;   // kapan hitung mundur harus selesai
+    private bool _isRunning;
 
     public MainWindow()
     {
         InitializeComponent();
-
-        UpdateJam();
-        _timerJam.Tick += (s, e) => UpdateJam();
-        _timerJam.Start();
+        _timer.Tick += Timer_Tick;
+        ShowTime(Duration);
     }
 
-    private void UpdateJam()
+    private void ActionButton_Click(object sender, RoutedEventArgs e)
     {
-        TeksJam.Text = DateTime.Now.ToString("HH:mm:ss");
+        if (_isRunning)
+            Reset();
+        else
+            Start();
     }
 
-    private void ToggleSidebar_Click(object sender, RoutedEventArgs e)
+    private void Start()
     {
-        bool terlihat = Sidebar.Visibility == Visibility.Visible;
-
-        Sidebar.Visibility = terlihat ? Visibility.Collapsed : Visibility.Visible;
-        TombolSidebar.Content = terlihat ? "Buka riwayat" : "Tutup riwayat";
+        // Simpan waktu selesai, bukan menghitung tick satu per satu.
+        // Dengan begitu hasilnya tetap akurat walau tick terlambat.
+        _endTime = DateTime.UtcNow + Duration;
+        _isRunning = true;
+        ActionButton.Content = "Reset";
+        _timer.Start();
     }
 
-    private void Simpan_Click(object sender, RoutedEventArgs e)
+    private void Reset()
     {
-        var project = InputProject.Text.Trim();
-        var teks = InputTeks.Text.Trim();
-        var note = InputNote.Text.Trim();
+        _timer.Stop();
+        _isRunning = false;
+        ActionButton.Content = "Start";
+        ShowTime(Duration);
+    }
 
-        if (teks.Length == 0)
+    private void Timer_Tick(object? sender, EventArgs e)
+    {
+        TimeSpan remaining = _endTime - DateTime.UtcNow;
+
+        if (remaining <= TimeSpan.Zero)
         {
-            InputTeks.Focus();
+            // Waktu habis.
+            _timer.Stop();
+            _isRunning = false;
+            ActionButton.Content = "Start";
+            TimeText.Text = "00:00";
             return;
         }
 
-        var timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-
-        try
-        {
-            bool fileBaru = !File.Exists(_pathCsv);
-            using var writer = new StreamWriter(_pathCsv, true, new UTF8Encoding(true));
-
-            if (fileBaru) writer.WriteLine("timestamp,project,teks,note");
-            writer.WriteLine(
-                $"{timestamp},{EscapeCsv(project)},{EscapeCsv(teks)},{EscapeCsv(note)}");
-        }
-        catch (IOException)
-        {
-            MessageBox.Show(
-                "File CSV sedang dibuka di program lain (mungkin Excel).\n" +
-                "Tutup dulu, lalu tekan Simpan lagi. Isi inputmu belum hilang.",
-                "Tidak bisa menyimpan");
-            return;
-        }
-
-        var tampilan = $"{timestamp}\n[{project}] {teks}";
-        if (note.Length > 0) tampilan += "\n" + note;
-        DaftarEntri.Items.Insert(0, tampilan);
-
-        InputTeks.Clear();
-        InputNote.Clear();
-        InputTeks.Focus();
+        ShowTime(remaining);
     }
 
-    private static string EscapeCsv(string nilai)
+    // Menampilkan waktu dalam format mm:ss.
+    // Dibulatkan ke atas agar "00:00" baru muncul saat benar-benar habis.
+    private void ShowTime(TimeSpan time)
     {
-        if (nilai.Contains(',') || nilai.Contains('"') ||
-            nilai.Contains('\n') || nilai.Contains('\r'))
-            return "\"" + nilai.Replace("\"", "\"\"") + "\"";
-
-        return nilai;
+        int totalSeconds = (int)Math.Ceiling(time.TotalSeconds);
+        TimeText.Text = $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
     }
 }
