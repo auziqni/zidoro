@@ -38,7 +38,8 @@ public sealed class SessionEndedEventArgs(
     TimeSpan focusDuration,
     DateTimeOffset startedAt,
     DateTimeOffset focusEndedAt,
-    string projectName) : EventArgs
+    string projectName,
+    IEnumerable<string> tasks) : EventArgs
 {
     public TimeSpan FocusDuration { get; } = focusDuration;
     public int FocusDurationSeconds { get; } = (int)Math.Floor(focusDuration.TotalSeconds);
@@ -46,6 +47,7 @@ public sealed class SessionEndedEventArgs(
     public DateTimeOffset StartedAt { get; } = startedAt;
     public DateTimeOffset FocusEndedAt { get; } = focusEndedAt;
     public string ProjectName { get; } = projectName;
+    public IReadOnlyList<string> Tasks { get; } = Array.AsReadOnly(tasks.ToArray());
     public SessionStatus Status { get; } = Classify(focusDuration);
     public bool ShouldPersist => Status != SessionStatus.NotSaved;
     public string StatusText => Status switch
@@ -93,6 +95,7 @@ public sealed class SessionTimer : IDisposable
     private DateTimeOffset _sessionStartedAt;
     private DateTimeOffset _breakStartedAt;
     private string _projectName = "tanpa project";
+    private string[] _tasks = [];
     private TimeSpan _focusDuration;
     private TimeSpan _focusedBeforeCurrentPhase;
     private TimeSpan _cancelWindowDuration;
@@ -137,6 +140,12 @@ public sealed class SessionTimer : IDisposable
         _projectName = string.IsNullOrWhiteSpace(projectName)
             ? "tanpa project"
             : projectName.Trim();
+    }
+
+    public void SetTasks(IEnumerable<string> tasks)
+    {
+        ArgumentNullException.ThrowIfNull(tasks);
+        _tasks = tasks.ToArray();
     }
 
     public TimeSpan Remaining
@@ -330,7 +339,8 @@ public sealed class SessionTimer : IDisposable
             focusDuration,
             _sessionStartedAt,
             focusEndedAt,
-            _projectName);
+            _projectName,
+            _tasks);
         _timer.Stop();
         TransitionTo(SessionState.Idle);
         _phaseEndsAtTimestamp = 0;
@@ -340,11 +350,12 @@ public sealed class SessionTimer : IDisposable
         _breakStartedAt = default;
 
         Log.Information(
-            "Session ended with status {SessionStatus}, focus duration {FocusDuration} ({FocusDurationSeconds} seconds), project {ProjectName}, started at {StartedAt}, focus ended at {FocusEndedAt}, and should persist {ShouldPersist}",
+            "Session ended with status {SessionStatus}, focus duration {FocusDuration} ({FocusDurationSeconds} seconds), project {ProjectName}, task count {TaskCount}, started at {StartedAt}, focus ended at {FocusEndedAt}, and should persist {ShouldPersist}",
             result.StatusText,
             result.FocusDurationText,
             result.FocusDurationSeconds,
             result.ProjectName,
+            result.Tasks.Count,
             result.StartedAt,
             result.FocusEndedAt,
             result.ShouldPersist);

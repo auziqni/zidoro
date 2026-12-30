@@ -3,15 +3,17 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Zidoro"
         Width="520"
-        Height="400"
+        Height="560"
         MinWidth="420"
-        MinHeight="360"
+        MinHeight="500"
         WindowStartupLocation="CenterScreen">
     <Grid Margin="32">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
+            <RowDefinition Height="2*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
@@ -36,7 +38,7 @@
         </StackPanel>
 
         <StackPanel Grid.Row="2"
-                    Margin="0,0,0,16">
+                    Margin="0,0,0,12">
             <TextBlock Margin="0,0,0,6"
                        Text="Project" />
             <TextBox x:Name="ProjectTextBox"
@@ -45,6 +47,59 @@
         </StackPanel>
 
         <StackPanel Grid.Row="3"
+                    Margin="0,0,0,8">
+            <TextBlock Margin="0,0,0,6"
+                       Text="Tasks" />
+            <DockPanel>
+                <Button x:Name="AddTaskButton"
+                        DockPanel.Dock="Right"
+                        Width="72"
+                        Height="34"
+                        Margin="8,0,0,0"
+                        Click="AddTaskButton_Click"
+                        Content="Add"
+                        IsEnabled="False" />
+                <TextBox x:Name="TaskTextBox"
+                         Height="34"
+                         Padding="8,4"
+                         KeyDown="TaskTextBox_KeyDown"
+                         IsEnabled="False" />
+            </DockPanel>
+        </StackPanel>
+
+        <Border Grid.Row="4"
+                Margin="0,0,0,16"
+                Padding="8"
+                BorderBrush="#FFB8B8B8"
+                BorderThickness="1"
+                CornerRadius="4">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl x:Name="TaskItemsControl"
+                              IsEnabled="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center"
+                                           Text="{Binding Text}"
+                                           TextWrapping="Wrap" />
+                                <Button Grid.Column="1"
+                                        MinWidth="32"
+                                        Margin="8,0,0,0"
+                                        Content="x"
+                                        Tag="{Binding}"
+                                        Click="RemoveTaskButton_Click" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+        <StackPanel Grid.Row="5"
                     HorizontalAlignment="Center">
             <Button x:Name="StartButton"
                     Width="220"

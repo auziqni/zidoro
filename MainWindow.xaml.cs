@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Interop;
@@ -15,10 +16,12 @@ public partial class MainWindow : Window
     private readonly TrayIconService _trayIcon;
     private readonly LastProjectStore _lastProjectStore = new();
     private readonly DispatcherTimer _projectSaveTimer;
+    private readonly ObservableCollection<SessionTask> _sessionTasks = new();
     private GlobalHotKeyService? _showHotKey;
     private string _lastSavedProject = string.Empty;
     private bool _projectPersistenceUnavailable;
     private bool _isExiting;
+    private SessionState _previousState = SessionState.Idle;
 
     public MainWindow()
     {
@@ -28,6 +31,7 @@ public partial class MainWindow : Window
         _trayIcon.ExitRequested += TrayIcon_ExitRequested;
         _projectSaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
         _projectSaveTimer.Tick += ProjectSaveTimer_Tick;
+        TaskItemsControl.ItemsSource = _sessionTasks;
         _sessionTimer.Updated += SessionTimer_Updated;
         SourceInitialized += MainWindow_SourceInitialized;
         LoadLastProject();
@@ -57,6 +61,7 @@ public partial class MainWindow : Window
     private void StartButton_Click(object sender, RoutedEventArgs e)
     {
         SaveLastProject();
+        ClearSessionTasks();
         _sessionTimer.Start(
             TimeSpan.FromSeconds(30),
             TimeSpan.FromSeconds(10),
@@ -85,6 +90,36 @@ public partial class MainWindow : Window
         {
             _sessionTimer.TakeBreak();
         }
+    }
+
+    private void AddTaskButton_Click(object sender, RoutedEventArgs e)
+    {
+        AddTask();
+    }
+
+    private void TaskTextBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter)
+        {
+            e.Handled = true;
+            AddTask();
+        }
+    }
+
+    private void RemoveTaskButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement element || element.Tag is not SessionTask task)
+        {
+            throw new InvalidOperationException("The task removal button has no task attached.");
+        }
+
+        if (!_sessionTasks.Remove(task))
+        {
+            throw new InvalidOperationException("The selected task is no longer in the session.");
+        }
+
+        _sessionTimer.SetTasks(_sessionTasks.Select(item => item.Text));
+        Log.Information("Task removed: {TaskText}", task.Text);
     }
 
     private void SessionTimer_Updated(object? sender, EventArgs e)
@@ -203,10 +238,40 @@ public partial class MainWindow : Window
         }
     }
 
+    private void AddTask()
+    {
+        string taskText = TaskTextBox.Text.Trim();
+        if (taskText.Length == 0)
+        {
+            return;
+        }
+
+        var task = new SessionTask(taskText);
+        _sessionTasks.Add(task);
+        _sessionTimer.SetTasks(_sessionTasks.Select(item => item.Text));
+        TaskTextBox.Clear();
+        Log.Information("Task added: {TaskText}", task.Text);
+    }
+
+    private void ClearSessionTasks()
+    {
+        _sessionTasks.Clear();
+        TaskTextBox.Clear();
+        _sessionTimer.SetTasks(Array.Empty<string>());
+    }
+
     private void UpdateTimerDisplay()
     {
         StateText.Text = _sessionTimer.State.ToString().ToUpperInvariant();
         _trayIcon.SetState(_sessionTimer.State);
+
+        bool isIdle = _sessionTimer.State == SessionState.Idle;
+        if (isIdle && _previousState != SessionState.Idle)
+        {
+            ClearSessionTasks();
+        }
+
+        _previousState = _sessionTimer.State;
 
         TimeSpan displayedTime = _sessionTimer.State == SessionState.Hyper
             ? _sessionTimer.FocusElapsed
@@ -214,10 +279,12 @@ public partial class MainWindow : Window
         int totalSeconds = (int)Math.Ceiling(displayedTime.TotalSeconds);
         RemainingText.Text = $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
 
-        bool isIdle = _sessionTimer.State == SessionState.Idle;
         bool isBreakOrHyper = _sessionTimer.State is SessionState.Break or SessionState.Hyper;
         StartButton.IsEnabled = isIdle;
         StartButton.Visibility = isIdle ? Visibility.Visible : Visibility.Collapsed;
+        TaskTextBox.IsEnabled = !isIdle;
+        AddTaskButton.IsEnabled = !isIdle;
+        TaskItemsControl.IsEnabled = !isIdle;
         SessionActionButton.Visibility = isIdle ? Visibility.Collapsed : Visibility.Visible;
         SessionActionButton.IsEnabled = !isIdle;
         SessionActionButton.Content = _sessionTimer.State switch

@@ -53,7 +53,7 @@
   - butuh: S08
   - kerjakan: buat ikon berwarna, tutup ke tray, dan `Ctrl+Alt+P`
   - selesai jika: timer tetap akurat saat window ditutup
-- [ ] S10 Tambahkan input project
+- [x] S10 Tambahkan input project
   - fitur: input project
   - butuh: S09
   - kerjakan: buat input project, simpan project terakhir secara lokal, terapkan `tanpa project`
