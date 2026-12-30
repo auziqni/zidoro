@@ -40,7 +40,7 @@
                     Width="220"
                     Height="40"
                     Click="StartButton_Click"
-                    Content="Start" />
+                    Content="Start (30 sec focus / 10 sec break)" />
             <Button x:Name="SessionActionButton"
                     Width="220"
                     Height="40"

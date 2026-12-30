@@ -41,7 +41,7 @@ public sealed class SessionEndedEventArgs(
 {
     public TimeSpan FocusDuration { get; } = focusDuration;
     public int FocusDurationSeconds { get; } = (int)Math.Floor(focusDuration.TotalSeconds);
-    public string FocusDurationText => SessionDurationFormatter.Format(focusDuration);
+    public string FocusDurationText => SessionDurationFormatter.Format(FocusDuration);
     public DateTimeOffset StartedAt { get; } = startedAt;
     public DateTimeOffset FocusEndedAt { get; } = focusEndedAt;
     public SessionStatus Status { get; } = Classify(focusDuration);

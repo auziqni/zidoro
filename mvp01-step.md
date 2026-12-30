@@ -43,12 +43,12 @@
 
 ## phase 3: antarmuka
 
-- [ ] S08 Buat window utama
+- [x] S08 Buat window utama
   - fitur: tray dan hotkey
   - butuh: S07
   - kerjakan: tampilkan timer dan tombol sesuai tabel `states`
   - selesai jika: satu sesi penuh bisa dijalankan dari window
-- [ ] S09 Tambahkan ikon tray dan hotkey
+- [x] S09 Tambahkan ikon tray dan hotkey
   - fitur: tray dan hotkey
   - butuh: S08
   - kerjakan: buat ikon berwarna, tutup ke tray, dan `Ctrl+Alt+P`

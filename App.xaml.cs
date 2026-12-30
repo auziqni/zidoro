@@ -2,10 +2,11 @@
 using System.Threading;
 using System.Windows;
 using Serilog;
+using WpfApplication = System.Windows.Application;
 
 namespace zidoro;
 
-public partial class App : Application
+public partial class App : WpfApplication
 {
     private const string InstanceMutexName = @"Local\zidoro";
     private Mutex? _instanceMutex;

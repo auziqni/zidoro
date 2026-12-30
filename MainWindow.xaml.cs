@@ -1,22 +1,52 @@
-﻿using System.Windows;
+﻿using System.ComponentModel;
+using System.Windows;
+using System.Windows.Interop;
+using Serilog;
+using WpfApplication = System.Windows.Application;
+using WpfMessageBox = System.Windows.MessageBox;
 
 namespace zidoro;
 
 public partial class MainWindow : Window
 {
     private readonly SessionTimer _sessionTimer = new();
+    private readonly TrayIconService _trayIcon;
+    private GlobalHotKeyService? _showHotKey;
+    private bool _isExiting;
 
     public MainWindow()
     {
         InitializeComponent();
+        _trayIcon = new TrayIconService();
+        _trayIcon.OpenRequested += TrayIcon_OpenRequested;
+        _trayIcon.ExitRequested += TrayIcon_ExitRequested;
         _sessionTimer.Updated += SessionTimer_Updated;
-        Closed += (_, _) => _sessionTimer.Dispose();
+        SourceInitialized += MainWindow_SourceInitialized;
         UpdateTimerDisplay();
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (!_isExiting)
+        {
+            e.Cancel = true;
+            Hide();
+            Log.Information("Main window hidden to tray");
+            return;
+        }
+
+        _sessionTimer.Dispose();
+        _showHotKey?.Dispose();
+        _trayIcon.Dispose();
+        base.OnClosing(e);
     }
 
     private void StartButton_Click(object sender, RoutedEventArgs e)
     {
-        _sessionTimer.Start();
+        _sessionTimer.Start(
+            TimeSpan.FromSeconds(30),
+            TimeSpan.FromSeconds(10),
+            TimeSpan.FromSeconds(5));
     }
 
     private void SessionActionButton_Click(object sender, RoutedEventArgs e)
@@ -48,9 +78,58 @@ public partial class MainWindow : Window
         UpdateTimerDisplay();
     }
 
+    private void MainWindow_SourceInitialized(object? sender, EventArgs e)
+    {
+        var source = (HwndSource?)PresentationSource.FromVisual(this)
+            ?? throw new InvalidOperationException("The main window handle is unavailable.");
+
+        try
+        {
+            _showHotKey = new GlobalHotKeyService(source);
+            _showHotKey.Pressed += ShowWindow;
+        }
+        catch (Win32Exception exception)
+        {
+            Log.Error(exception, "Could not register the global hotkey");
+            WpfMessageBox.Show(
+                this,
+                "Ctrl+Alt+P could not be registered. Another application may already use it.",
+                "Hotkey unavailable",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+    }
+
+    private void TrayIcon_OpenRequested(object? sender, EventArgs e)
+    {
+        ShowWindow(sender, e);
+    }
+
+    private void TrayIcon_ExitRequested(object? sender, EventArgs e)
+    {
+        _isExiting = true;
+        WpfApplication.Current.Shutdown();
+    }
+
+    private void ShowWindow(object? sender, EventArgs e)
+    {
+        if (!IsVisible)
+        {
+            Show();
+        }
+
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+
+        Activate();
+    }
+
     private void UpdateTimerDisplay()
     {
         StateText.Text = _sessionTimer.State.ToString().ToUpperInvariant();
+        _trayIcon.SetState(_sessionTimer.State);
 
         TimeSpan displayedTime = _sessionTimer.State == SessionState.Hyper
             ? _sessionTimer.FocusElapsed
