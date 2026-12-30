@@ -256,8 +256,8 @@ Saat aplikasi dibuka, aplikasi membaca konfigurasi, menghubungkan ke PostgreSQL,
 - Library: Serilog.
 - Lokasi: `%LOCALAPPDATA%\zidoro\logs\`.
 - Rotasi: harian, maksimal 10 MB per file, menyimpan 14 file.
-- Level: `DEBUG` untuk konfigurasi Pomodoro dan perubahan input project/task; `INFO` untuk aktivitas; `WARNING` dan `ERROR` untuk masalah. Penyimpanan berhasil memakai metadata level aplikasi `SUCCESS` yang diformat `[SUCCESS]` pada log. Setiap event memiliki title ringkas dan desc dengan detail; status bar hanya menampilkan title dengan warna sesuai level.
-- Kejadian: app dibuka dan ditutup, perubahan state, tombol, notifikasi, lock dan sleep.
+- Level: `DEBUG` untuk konfigurasi Pomodoro, perubahan input project/task, dan event siklus hidup PC; `INFO` untuk aktivitas; `WARNING` dan `ERROR` untuk masalah. Penyimpanan berhasil memakai metadata level aplikasi `SUCCESS` yang diformat `[SUCCESS]` pada log. Setiap event memiliki title ringkas dan desc dengan detail; status bar hanya menampilkan title dengan warna sesuai level.
+- Kejadian: app dibuka dan ditutup, perubahan state, tombol, notifikasi, lock/unlock, sleep/wake, quit, dan shutdown.
 - Kejadian data: task ditambah atau dihapus, project diganti, koneksi dan penyimpanan database.
 - Nama project dan teks task ikut dicatat. Password database tidak dicatat.
 

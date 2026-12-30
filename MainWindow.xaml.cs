@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel;
 using System.Collections.ObjectModel;
 using System.IO;
+using Microsoft.Win32;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
@@ -27,6 +28,7 @@ public partial class MainWindow : Window
     private bool _databaseInitializationStarted;
     private bool _timerSettingsReady;
     private bool _isExiting;
+    private Task _sessionSaveTasks = Task.CompletedTask;
     private SessionState _previousState = SessionState.Idle;
 
     public MainWindow()
@@ -49,6 +51,9 @@ public partial class MainWindow : Window
         _sessionTimer.FocusMilestoneReached += SessionTimer_FocusMilestoneReached;
         _sessionTimer.FocusEnded += SessionTimer_FocusEnded;
         _sessionTimer.BreakEnded += SessionTimer_BreakEnded;
+        SystemEvents.SessionSwitch += SystemEvents_SessionSwitch;
+        SystemEvents.PowerModeChanged += SystemEvents_PowerModeChanged;
+        SystemEvents.SessionEnding += SystemEvents_SessionEnding;
         Loaded += MainWindow_Loaded;
         SourceInitialized += MainWindow_SourceInitialized;
         LoadLastProject();
@@ -73,6 +78,9 @@ public partial class MainWindow : Window
         }
 
         SaveLastProject();
+        SystemEvents.SessionSwitch -= SystemEvents_SessionSwitch;
+        SystemEvents.PowerModeChanged -= SystemEvents_PowerModeChanged;
+        SystemEvents.SessionEnding -= SystemEvents_SessionEnding;
         _projectSaveTimer.Stop();
         _sessionTimer.Dispose();
         _showHotKey?.Dispose();
@@ -128,7 +136,14 @@ public partial class MainWindow : Window
             return;
         }
 
-        bool saved = await _database.SaveSessionAsync(result);
+        Task<bool> saveTask = Task.Run(() => _database.SaveSessionAsync(result));
+        _sessionSaveTasks = Task.WhenAll(_sessionSaveTasks, saveTask);
+        bool saved = await saveTask;
+        if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
+        {
+            return;
+        }
+
         UpdateDatabaseStatus(saved);
         if (saved)
         {
@@ -418,14 +433,129 @@ public partial class MainWindow : Window
         ShowWindow(sender, e);
     }
 
-    private void TrayIcon_ExitRequested(object? sender, EventArgs e)
+    private async void TrayIcon_ExitRequested(object? sender, EventArgs e)
     {
+        if (_isExiting)
+        {
+            return;
+        }
+
+        EndActiveSessionForSystemEvent("quit");
         _isExiting = true;
+        await _sessionSaveTasks;
         WpfApplication.Current.Shutdown();
+    }
+
+    private void SystemEvents_SessionSwitch(object? sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason == SessionSwitchReason.SessionLock)
+        {
+            HandleSystemLifecycleEvent("lock");
+        }
+        else if (e.Reason == SessionSwitchReason.SessionUnlock)
+        {
+            HandleSystemLifecycleEvent("unlock", refreshDisplay: true);
+        }
+    }
+
+    private void SystemEvents_PowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Suspend)
+        {
+            HandleSystemLifecycleEvent("sleep", waitForSessionSave: true);
+        }
+        else if (e.Mode == PowerModes.Resume)
+        {
+            HandleSystemLifecycleEvent("wake", refreshDisplay: true);
+        }
+    }
+
+    private void SystemEvents_SessionEnding(object? sender, SessionEndingEventArgs e)
+    {
+        HandleSystemLifecycleEvent(
+            e.Reason.ToString(),
+            waitForSessionSave: true,
+            exitApplication: true);
+    }
+
+    private void HandleSystemLifecycleEvent(
+        string reason,
+        bool waitForSessionSave = false,
+        bool exitApplication = false,
+        bool refreshDisplay = false)
+    {
+        if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
+        {
+            return;
+        }
+
+        bool isDispatcherThread = Dispatcher.CheckAccess();
+        if (isDispatcherThread)
+        {
+            PrepareForSystemLifecycleEvent(reason, exitApplication, refreshDisplay);
+        }
+        else
+        {
+            Dispatcher.Invoke(() => PrepareForSystemLifecycleEvent(reason, exitApplication, refreshDisplay));
+        }
+
+        if (!waitForSessionSave)
+        {
+            return;
+        }
+
+        _sessionSaveTasks.GetAwaiter().GetResult();
+    }
+
+    private void PrepareForSystemLifecycleEvent(
+        string reason,
+        bool exitApplication,
+        bool refreshDisplay)
+    {
+        EndActiveSessionForSystemEvent(reason);
+        if (exitApplication)
+        {
+            _isExiting = true;
+        }
+
+        if (refreshDisplay)
+        {
+            UpdateTimerDisplay();
+        }
+    }
+
+    private void EndActiveSessionForSystemEvent(string reason)
+    {
+        SessionState state = _sessionTimer.State;
+        bool shouldCancel = _sessionTimer.CanCancel;
+        string action = state == SessionState.Idle
+            ? "none"
+            : shouldCancel
+                ? "Batal"
+                : "End Now";
+        ApplicationLogger.Debug(
+            "PC lifecycle event",
+            $"event={reason}; state={state}; action={action}.");
+
+        if (state == SessionState.Idle)
+        {
+            return;
+        }
+
+        if (shouldCancel)
+        {
+            _sessionTimer.Cancel();
+        }
+        else
+        {
+            _sessionTimer.EndNow();
+        }
     }
 
     private void ShowWindow(object? sender, EventArgs e)
     {
+        UpdateTimerDisplay();
+
         if (!IsVisible)
         {
             Show();

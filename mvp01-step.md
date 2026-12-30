@@ -102,7 +102,7 @@
 - [ ] S18 Tangani event sistem
   - fitur: penanganan sistem
   - butuh: S17
-  - kerjakan: tangani lock, sleep, quit, dan shutdown
+  - kerjakan: tangani lock/unlock, sleep/wake, quit, dan shutdown; akhiri sesi sesuai state dan catat event PC pada level `DEBUG`
   - selesai jika: kriteria fitur penanganan sistem lolos
 
 ## phase 6: verifikasi
