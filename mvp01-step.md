@@ -30,7 +30,7 @@
   - butuh: S04
   - kerjakan: terapkan **Batal**, **Akhiri Sekarang**, dan **End Now** sesuai fitur timer sesi
   - selesai jika: test menit ke-4 dan ke-10 lolos
-- [ ] S06 Tambahkan hyper focus
+- [x] S06 Tambahkan hyper focus
   - fitur: hyper focus
   - butuh: S05
   - kerjakan: terapkan `HYPER`, **More Time**, dan **Ambil Break**

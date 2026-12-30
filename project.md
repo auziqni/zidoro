@@ -9,7 +9,7 @@
 | Solution        | Aplikasi Pomodoro fleksibel yang berjalan di background dan mencatat sesi fokus                                 |
 | Tech Stack      | C# (.NET 10), WPF, PostgreSQL lokal, Serilog, VS Code                                                           |
 | Status          | Planning                                                                                                        |
-| Active Revision | initial (2026-12-30)                                                                                            |
+| Active Revision | rev-01 (2026-12-31)                                                                                            |
 
 ## files
 
@@ -49,6 +49,8 @@
   - alasan: fokus di bawah 5 menit belum layak disebut sesi.
 - status sesi: durasi fokus menentukan `not finish`, `selesai`, atau `hyper selesai`.
   - alasan: status berbasis durasi tidak bergantung pada cara sesi berakhir.
+- durasi tersimpan: PostgreSQL menyimpan durasi fokus aktual dalam detik dan log menampilkan menit:detik.
+  - alasan: pencatatan sampai detik mempertahankan durasi aktual tanpa pembulatan menit.
 - waktu selesai: waktu selesai sesi adalah waktu fokus berakhir.
   - alasan: break hanya jeda kosong.
 - More Time: waktu break yang sudah berjalan dihitung sebagai fokus.
@@ -151,6 +153,15 @@
 - **log aktivitas**
   - Serilog mencatat aktivitas, peringatan, dan error aplikasi.
   - alasan: log membantu menelusuri masalah dan data yang gagal tersimpan.
+
+### rev-01 (2026-12-31)
+
+#### feature explanation
+
+- **presisi durasi**
+  - alasan: pemilik proyek meminta durasi sesi disimpan sampai detik dan ditampilkan dalam format menit:detik.
+  - durasi database berubah dari `durasi_fokus_menit` menjadi `durasi_fokus_detik`.
+  - log menampilkan durasi dengan format `menit:detik`.
 
 ## chronicle
 

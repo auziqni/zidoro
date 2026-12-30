@@ -192,16 +192,16 @@ Status hanya ditentukan oleh durasi fokus aktual.
 
 PostgreSQL sudah terpasang di PC. App hanya terhubung, memakai satu tabel `sessions`.
 
-| Kolom                | Tipe      | Isi                     |
-| -------------------- | --------- | ----------------------- |
-| `id`                 | `uuid`    | ID unik                 |
-| `tanggal`            | `date`    | Tanggal sesi dimulai    |
-| `mulai`              | `time`    | Waktu sesi dimulai      |
-| `selesai`            | `time`    | Waktu fokus berakhir    |
-| `durasi_fokus_menit` | `integer` | Durasi fokus aktual     |
-| `status`             | `text`    | Lihat fitur status sesi |
-| `project`            | `text`    | Nama project            |
-| `tasks`              | `text[]`  | Daftar task             |
+| Kolom                | Tipe      | Isi                            |
+| -------------------- | --------- | ------------------------------ |
+| `id`                 | `uuid`    | ID unik                        |
+| `tanggal`            | `date`    | Tanggal sesi dimulai           |
+| `mulai`              | `time`    | Waktu sesi dimulai             |
+| `selesai`            | `time`    | Waktu fokus berakhir           |
+| `durasi_fokus_detik` | `integer` | Durasi fokus aktual dalam detik |
+| `status`             | `text`    | Lihat fitur status sesi        |
+| `project`            | `text`    | Nama project                   |
+| `tasks`              | `text[]`  | Daftar task                    |
 
 ## logging
 
@@ -216,7 +216,6 @@ PostgreSQL sudah terpasang di PC. App hanya terhubung, memakai satu tabel `sessi
 ## open questions
 
 - [asumsi] Tabel bernama `sessions` dengan tipe kolom seperti di bagian `data`.
-- [asumsi] `durasi_fokus_menit` dibulatkan ke bawah, sedangkan status dihitung dari detik.
 - [asumsi] Koneksi database diatur di `%LOCALAPPDATA%\zidoro\config.json`.
 - [asumsi] Project terakhir disimpan lokal agar tetap terisi saat database mati.
 - [asumsi] Daftar project lama diambil dari database.

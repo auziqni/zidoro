@@ -12,9 +12,70 @@ public enum SessionState
     Hyper
 }
 
-public sealed class SessionEndedEventArgs(TimeSpan focusDuration) : EventArgs
+public enum SessionStatus
+{
+    NotSaved,
+    NotFinished,
+    Completed,
+    HyperCompleted
+}
+
+public static class SessionDurationFormatter
+{
+    public static string Format(TimeSpan duration)
+    {
+        if (duration < TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(duration), "Duration cannot be negative.");
+        }
+
+        long totalSeconds = (long)Math.Floor(duration.TotalSeconds);
+        return $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
+    }
+}
+
+public sealed class SessionEndedEventArgs(
+    TimeSpan focusDuration,
+    DateTimeOffset startedAt,
+    DateTimeOffset focusEndedAt) : EventArgs
 {
     public TimeSpan FocusDuration { get; } = focusDuration;
+    public int FocusDurationSeconds { get; } = (int)Math.Floor(focusDuration.TotalSeconds);
+    public string FocusDurationText => SessionDurationFormatter.Format(focusDuration);
+    public DateTimeOffset StartedAt { get; } = startedAt;
+    public DateTimeOffset FocusEndedAt { get; } = focusEndedAt;
+    public SessionStatus Status { get; } = Classify(focusDuration);
+    public bool ShouldPersist => Status != SessionStatus.NotSaved;
+    public string StatusText => Status switch
+    {
+        SessionStatus.NotSaved => "not saved",
+        SessionStatus.NotFinished => "not finish",
+        SessionStatus.Completed => "selesai",
+        SessionStatus.HyperCompleted => "hyper selesai",
+        _ => throw new InvalidOperationException($"Unknown session status: {Status}.")
+    };
+
+    public static SessionStatus Classify(TimeSpan focusDuration)
+    {
+        if (focusDuration < TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(focusDuration), "Focus duration cannot be negative.");
+        }
+
+        if (focusDuration < TimeSpan.FromMinutes(5))
+        {
+            return SessionStatus.NotSaved;
+        }
+
+        if (focusDuration < TimeSpan.FromMinutes(25))
+        {
+            return SessionStatus.NotFinished;
+        }
+
+        return focusDuration == TimeSpan.FromMinutes(25)
+            ? SessionStatus.Completed
+            : SessionStatus.HyperCompleted;
+    }
 }
 
 public sealed class SessionTimer : IDisposable
@@ -27,6 +88,8 @@ public sealed class SessionTimer : IDisposable
     private long _phaseEndsAtTimestamp;
     private long _focusStartedAtTimestamp;
     private long _breakStartedAtTimestamp;
+    private DateTimeOffset _sessionStartedAt;
+    private DateTimeOffset _breakStartedAt;
     private TimeSpan _focusDuration;
     private TimeSpan _focusedBeforeCurrentPhase;
     private TimeSpan _cancelWindowDuration;
@@ -122,15 +185,17 @@ public sealed class SessionTimer : IDisposable
         _focusedBeforeCurrentPhase = TimeSpan.Zero;
         _cancelWindowDuration = effectiveCancelWindow;
         _breakDuration = breakDuration;
+        _sessionStartedAt = DateTimeOffset.Now;
         _focusStartedAtTimestamp = Stopwatch.GetTimestamp();
         _breakStartedAtTimestamp = 0;
+        _breakStartedAt = default;
         _phaseEndsAtTimestamp = _focusStartedAtTimestamp + ToTimestampTicks(focusDuration);
         TransitionTo(SessionState.Focus);
         Log.Information(
             "Session timer started with focus duration {FocusDuration}, break duration {BreakDuration}, and cancel window {CancelWindowDuration}",
-            focusDuration,
-            breakDuration,
-            effectiveCancelWindow);
+            SessionDurationFormatter.Format(focusDuration),
+            SessionDurationFormatter.Format(breakDuration),
+            SessionDurationFormatter.Format(effectiveCancelWindow));
         _timer.Start();
         Updated?.Invoke(this, EventArgs.Empty);
     }
@@ -148,8 +213,12 @@ public sealed class SessionTimer : IDisposable
         _phaseEndsAtTimestamp = 0;
         _focusStartedAtTimestamp = 0;
         _breakStartedAtTimestamp = 0;
+        _sessionStartedAt = default;
+        _breakStartedAt = default;
         _focusedBeforeCurrentPhase = TimeSpan.Zero;
-        Log.Information("Session cancelled after {FocusDuration}", focusDuration);
+        Log.Information(
+            "Session cancelled after {FocusDuration}",
+            SessionDurationFormatter.Format(focusDuration));
         Updated?.Invoke(this, EventArgs.Empty);
     }
 
@@ -171,9 +240,12 @@ public sealed class SessionTimer : IDisposable
         _focusedBeforeCurrentPhase += breakElapsed;
         _focusStartedAtTimestamp = nowTimestamp;
         _breakStartedAtTimestamp = 0;
+        _breakStartedAt = default;
         _phaseEndsAtTimestamp = 0;
         TransitionTo(SessionState.Hyper);
-        Log.Information("More Time selected; break time counted as focus: {BreakDuration}", breakElapsed);
+        Log.Information(
+            "More Time selected; break time counted as focus: {BreakDuration}",
+            SessionDurationFormatter.Format(breakElapsed));
         Updated?.Invoke(this, EventArgs.Empty);
     }
 
@@ -188,6 +260,7 @@ public sealed class SessionTimer : IDisposable
         _focusedBeforeCurrentPhase = FocusElapsed;
         _focusStartedAtTimestamp = 0;
         _breakStartedAtTimestamp = nowTimestamp;
+        _breakStartedAt = DateTimeOffset.Now;
         _phaseEndsAtTimestamp = nowTimestamp + ToTimestampTicks(_breakDuration);
         TransitionTo(SessionState.Break);
         Log.Information("Break started during hyper focus");
@@ -202,7 +275,10 @@ public sealed class SessionTimer : IDisposable
         }
 
         TimeSpan focusDuration = FocusElapsed;
-        FinishSession(focusDuration);
+        DateTimeOffset focusEndedAt = State == SessionState.Break
+            ? _breakStartedAt
+            : DateTimeOffset.Now;
+        FinishSession(focusDuration, focusEndedAt);
     }
 
     public void Dispose()
@@ -227,25 +303,38 @@ public sealed class SessionTimer : IDisposable
             {
                 _focusedBeforeCurrentPhase = _focusDuration;
                 _breakStartedAtTimestamp = _phaseEndsAtTimestamp;
+                _breakStartedAt = _sessionStartedAt + _focusDuration;
                 TransitionTo(SessionState.Break);
                 _phaseEndsAtTimestamp += ToTimestampTicks(_breakDuration);
             }
             else
             {
-                FinishSession(_focusedBeforeCurrentPhase);
+                FinishSession(_focusedBeforeCurrentPhase, _breakStartedAt);
             }
         }
     }
 
-    private void FinishSession(TimeSpan focusDuration)
+    private void FinishSession(TimeSpan focusDuration, DateTimeOffset focusEndedAt)
     {
+        var result = new SessionEndedEventArgs(focusDuration, _sessionStartedAt, focusEndedAt);
         _timer.Stop();
         TransitionTo(SessionState.Idle);
         _phaseEndsAtTimestamp = 0;
         _focusStartedAtTimestamp = 0;
         _breakStartedAtTimestamp = 0;
-        Log.Information("Session ended with focus duration {FocusDuration}", focusDuration);
-        SessionEnded?.Invoke(this, new SessionEndedEventArgs(focusDuration));
+        _sessionStartedAt = default;
+        _breakStartedAt = default;
+
+        Log.Information(
+            "Session ended with status {SessionStatus}, focus duration {FocusDuration} ({FocusDurationSeconds} seconds), started at {StartedAt}, focus ended at {FocusEndedAt}, and should persist {ShouldPersist}",
+            result.StatusText,
+            result.FocusDurationText,
+            result.FocusDurationSeconds,
+            result.StartedAt,
+            result.FocusEndedAt,
+            result.ShouldPersist);
+
+        SessionEnded?.Invoke(this, result);
         Updated?.Invoke(this, EventArgs.Empty);
     }
 
