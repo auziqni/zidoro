@@ -4,7 +4,7 @@
 
 MVP 01 menghasilkan timer Pomodoro fleksibel untuk Windows 11 yang mencatat sesi ke PostgreSQL lokal. Arah, keputusan, dan alasan ada di `project.md`.
 
-Fitur: timer sesi, hyper focus, status sesi, input project, daftar task, tray dan hotkey, notifikasi, penanganan sistem, penyimpanan database, log aktivitas.
+Fitur: timer sesi, hyper focus, status sesi, input project, daftar task, tray dan hotkey, status bar, notifikasi, penanganan sistem, penyimpanan database, log aktivitas.
 
 ## states
 
@@ -131,6 +131,21 @@ Status hanya ditentukan oleh durasi fokus aktual.
 - [ ] `Ctrl+Alt+P` membuka window.
 - [ ] Membuka app kedua kali tidak membuat instance baru.
 
+### status bar
+
+#### rules
+
+- Status bar menampilkan status kesiapan PostgreSQL dan pesan log terbaru.
+- Semua log `INFO`, `WARNING`, dan `ERROR` yang tercatat aplikasi memperbarui pesan log terbaru.
+- Pesan terbaru menggantikan pesan sebelumnya; isi log lengkap tetap tersimpan di file.
+- Level warning dan error dibedakan secara visual, dan tooltip menampilkan pesan lengkap jika teks terpotong.
+
+#### acceptance
+
+- [ ] Status PostgreSQL berubah menjadi `ready` atau `unavailable` setelah inisialisasi.
+- [ ] Log info, warning, dan error terbaru tampil di status bar.
+- [ ] Pesan panjang dapat dibaca penuh melalui tooltip.
+
 ### notifikasi
 
 #### rules
@@ -204,6 +219,23 @@ PostgreSQL sudah terpasang di PC. App hanya terhubung, memakai satu tabel `sessi
 | `project`            | `text`    | Nama project                   |
 | `tasks`              | `text[]`  | Daftar task                    |
 
+### koneksi database
+
+Konfigurasi koneksi disimpan di `%LOCALAPPDATA%\zidoro\config.json`:
+
+```json
+{
+  "host": "",
+  "port": 5432,
+  "database": "",
+  "username": ""
+}
+```
+
+Jika file belum ada, aplikasi membuat template tersebut tanpa menimpa file konfigurasi yang sudah ada. Isi `host`, `database`, dan `username`; aplikasi mencatat error jika nilai wajib kosong atau port di luar rentang 1–65535. Password disimpan sebagai Generic Credential di Windows Credential Manager dengan target `zidoro/postgresql`; password tidak ditulis di file konfigurasi. Akun database memerlukan izin membuat tabel di schema `public`.
+
+Saat aplikasi dibuka, aplikasi membaca konfigurasi, menghubungkan ke PostgreSQL, dan memastikan tabel `public.sessions` tersedia. Kegagalan koneksi dicatat di log tanpa menghentikan aplikasi.
+
 ## logging
 
 - Library: Serilog.
@@ -216,8 +248,6 @@ PostgreSQL sudah terpasang di PC. App hanya terhubung, memakai satu tabel `sessi
 
 ## open questions
 
-- [asumsi] Tabel bernama `sessions` dengan tipe kolom seperti di bagian `data`.
-- [asumsi] Koneksi database diatur di `%LOCALAPPDATA%\zidoro\config.json`.
 - [asumsi] Project terakhir disimpan di `%LOCALAPPDATA%\zidoro\last-project.txt`.
 - [asumsi] Daftar project lama diambil dari database.
 - [asumsi] Saat `IDLE`, project dapat diganti dan input task nonaktif.

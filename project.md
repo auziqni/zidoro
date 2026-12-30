@@ -35,10 +35,11 @@
 - [planned] (mvp01) status sesi: menentukan status sesi dari durasi fokus.
 - [doing] (mvp01) input project: mengisi project dan memilih project lama.
 - [doing] (mvp01) daftar task: menambah task dengan Enter dan menghapus dengan tombol x.
+- [doing] (mvp01) status bar: menampilkan status database dan pesan log terbaru.
 - [planned] (mvp01) tray dan hotkey: menjalankan aplikasi di background dengan akses cepat.
 - [planned] (mvp01) notifikasi: menampilkan banner dan suara pada waktu penting.
 - [planned] (mvp01) penanganan sistem: menutup sesi saat lock, sleep, quit, atau shutdown.
-- [planned] (mvp01) penyimpanan database: menyimpan setiap sesi ke PostgreSQL lokal.
+- [doing] (mvp01) penyimpanan database: menyimpan setiap sesi ke PostgreSQL lokal.
 - [planned] (mvp01) log aktivitas: mencatat aktivitas aplikasi ke file rolling.
 
 ### decisions

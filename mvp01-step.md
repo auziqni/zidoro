@@ -58,7 +58,7 @@
   - butuh: S09
   - kerjakan: buat input project, simpan project terakhir secara lokal, terapkan `tanpa project`
   - selesai jika: project tetap terisi setelah app dibuka ulang
-- [ ] S11 Tambahkan daftar task
+- [x] S11 Tambahkan daftar task
   - fitur: daftar task
   - butuh: S10
   - kerjakan: buat input task, kotak daftar, **Enter**, dan tombol **x**
@@ -66,7 +66,7 @@
 
 ## phase 4: penyimpanan
 
-- [ ] S12 Hubungkan PostgreSQL
+- [x] S12 Hubungkan PostgreSQL
   - fitur: penyimpanan database
   - butuh: S11
   - kerjakan: baca file konfigurasi, buka koneksi, buat tabel sesuai bagian `data`

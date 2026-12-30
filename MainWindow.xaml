@@ -7,7 +7,14 @@
         MinWidth="420"
         MinHeight="500"
         WindowStartupLocation="CenterScreen">
-    <Grid Margin="32">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0"
+              Margin="32">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="2*" />
@@ -120,5 +127,33 @@
                     Click="BreakActionButton_Click"
                     Visibility="Collapsed" />
         </StackPanel>
+
+        </Grid>
+
+        <StatusBar Grid.Row="1"
+                   Height="28"
+                   Padding="4,0"
+                   HorizontalAlignment="Stretch"
+                   VerticalAlignment="Bottom">
+            <StatusBarItem HorizontalContentAlignment="Stretch"
+                           Padding="0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="LatestLogText"
+                               HorizontalAlignment="Stretch"
+                               Text="Waiting for logs..."
+                               TextAlignment="Left"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="DatabaseStatusText"
+                               Grid.Column="1"
+                               Margin="8,0,0,0"
+                               Foreground="DarkGoldenrod"
+                               Text="DB: connecting..." />
+                </Grid>
+            </StatusBarItem>
+        </StatusBar>
     </Grid>
 </Window>

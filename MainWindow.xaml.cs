@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Serilog;
+using Serilog.Events;
 using WpfApplication = System.Windows.Application;
 using WpfMessageBox = System.Windows.MessageBox;
 
@@ -15,17 +16,23 @@ public partial class MainWindow : Window
     private readonly SessionTimer _sessionTimer = new();
     private readonly TrayIconService _trayIcon;
     private readonly LastProjectStore _lastProjectStore = new();
+    private readonly PostgresDatabaseInitializer _databaseInitializer = new();
+    private readonly StatusBarLogSink _statusBarLogSink;
     private readonly DispatcherTimer _projectSaveTimer;
     private readonly ObservableCollection<SessionTask> _sessionTasks = new();
     private GlobalHotKeyService? _showHotKey;
     private string _lastSavedProject = string.Empty;
     private bool _projectPersistenceUnavailable;
+    private bool _databaseInitializationStarted;
     private bool _isExiting;
     private SessionState _previousState = SessionState.Idle;
 
     public MainWindow()
     {
         InitializeComponent();
+        _statusBarLogSink = ((App)WpfApplication.Current).StatusBarLogSink;
+        _statusBarLogSink.EntryEmitted += StatusBarLogSink_EntryEmitted;
+        DisplayStatusLog(_statusBarLogSink.LatestEntry);
         _trayIcon = new TrayIconService();
         _trayIcon.OpenRequested += TrayIcon_OpenRequested;
         _trayIcon.ExitRequested += TrayIcon_ExitRequested;
@@ -33,6 +40,7 @@ public partial class MainWindow : Window
         _projectSaveTimer.Tick += ProjectSaveTimer_Tick;
         TaskItemsControl.ItemsSource = _sessionTasks;
         _sessionTimer.Updated += SessionTimer_Updated;
+        Loaded += MainWindow_Loaded;
         SourceInitialized += MainWindow_SourceInitialized;
         LoadLastProject();
         ProjectTextBox.TextChanged += ProjectTextBox_TextChanged;
@@ -54,6 +62,7 @@ public partial class MainWindow : Window
         _projectSaveTimer.Stop();
         _sessionTimer.Dispose();
         _showHotKey?.Dispose();
+        _statusBarLogSink.EntryEmitted -= StatusBarLogSink_EntryEmitted;
         _trayIcon.Dispose();
         base.OnClosing(e);
     }
@@ -66,6 +75,66 @@ public partial class MainWindow : Window
             TimeSpan.FromSeconds(30),
             TimeSpan.FromSeconds(10),
             TimeSpan.FromSeconds(5));
+    }
+
+    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_databaseInitializationStarted)
+        {
+            return;
+        }
+
+        _databaseInitializationStarted = true;
+        bool databaseReady = await _databaseInitializer.InitializeAsync();
+        DatabaseStatusText.Text = databaseReady ? "DB: ready" : "DB: unavailable";
+        DatabaseStatusText.Foreground = databaseReady
+            ? System.Windows.Media.Brushes.ForestGreen
+            : System.Windows.Media.Brushes.Firebrick;
+    }
+
+    private void StatusBarLogSink_EntryEmitted(object? sender, StatusBarLogEntry entry)
+    {
+        if (Dispatcher.CheckAccess())
+        {
+            DisplayStatusLog(entry);
+            return;
+        }
+
+        if (!Dispatcher.HasShutdownStarted && !Dispatcher.HasShutdownFinished)
+        {
+            Dispatcher.BeginInvoke(new Action(() => DisplayStatusLog(entry)));
+        }
+    }
+
+    private void DisplayStatusLog(StatusBarLogEntry? entry)
+    {
+        if (entry is null)
+        {
+            LatestLogText.Text = "No recent events";
+            return;
+        }
+
+        string level = entry.Level switch
+        {
+            LogEventLevel.Verbose => "TRACE",
+            LogEventLevel.Debug => "DEBUG",
+            LogEventLevel.Information => "INFO",
+            LogEventLevel.Warning => "WARN",
+            LogEventLevel.Error => "ERROR",
+            LogEventLevel.Fatal => "FATAL",
+            _ => entry.Level.ToString().ToUpperInvariant()
+        };
+
+        int lineBreak = entry.Message.IndexOfAny(['\r', '\n']);
+        string message = lineBreak < 0 ? entry.Message : entry.Message[..lineBreak];
+        LatestLogText.Text = $"{level}: {message}";
+        LatestLogText.ToolTip = entry.Message;
+        LatestLogText.Foreground = entry.Level switch
+        {
+            LogEventLevel.Warning => System.Windows.Media.Brushes.DarkGoldenrod,
+            LogEventLevel.Error or LogEventLevel.Fatal => System.Windows.Media.Brushes.Firebrick,
+            _ => System.Windows.SystemColors.ControlTextBrush
+        };
     }
 
     private void SessionActionButton_Click(object sender, RoutedEventArgs e)

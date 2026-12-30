@@ -10,6 +10,9 @@ public partial class App : WpfApplication
 {
     private const string InstanceMutexName = @"Local\zidoro";
     private Mutex? _instanceMutex;
+    private readonly StatusBarLogSink _statusBarLogSink = new();
+
+    public StatusBarLogSink StatusBarLogSink => _statusBarLogSink;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -34,6 +37,7 @@ public partial class App : WpfApplication
             .MinimumLevel.Information()
             .WriteTo.Console(
                 outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level}] {Message:lj}{NewLine}{Exception}")
+            .WriteTo.Sink(_statusBarLogSink)
             .WriteTo.File(
                 Path.Combine(logDirectory, "zidoro-.log"),
                 rollingInterval: RollingInterval.Day,
