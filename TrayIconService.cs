@@ -3,7 +3,6 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
-using Serilog;
 
 namespace zidoro;
 
@@ -59,7 +58,9 @@ public sealed class TrayIconService : IDisposable
         _notifyIcon.Text = $"zidoro - {state.ToString().ToUpperInvariant()}";
         previousIcon.Dispose();
 
-        Log.Information("Tray icon state changed to {SessionState}", state.ToString().ToUpperInvariant());
+        ApplicationLogger.Information(
+            $"Tray icon: {state.ToString().ToUpperInvariant()}",
+            "The tray icon color was updated to match the session state.");
     }
 
     public void Dispose()

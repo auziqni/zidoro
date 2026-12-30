@@ -139,10 +139,10 @@ Status ditentukan oleh durasi fokus aktual dibandingkan `pomodoro.cancelTime` da
 
 #### rules
 
-- Status bar menampilkan status kesiapan PostgreSQL dan pesan log terbaru.
+- Log memakai `level`, `title`, dan `desc`; status bar hanya menampilkan `title` sebagai kesimpulan.
 - Semua log `INFO`, `WARNING`, dan `ERROR` yang tercatat aplikasi memperbarui pesan log terbaru.
-- Pesan terbaru menggantikan pesan sebelumnya; isi log lengkap tetap tersimpan di file.
-- Level warning dan error dibedakan secara visual, dan tooltip menampilkan pesan lengkap jika teks terpotong.
+- Title terbaru menggantikan title sebelumnya; file log menyimpan title dan desc.
+- Warna teks menandakan level, `DEBUG` tidak ditampilkan di status bar, dan tooltip menampilkan desc.
 
 #### acceptance
 
@@ -253,7 +253,7 @@ Saat aplikasi dibuka, aplikasi membaca konfigurasi, menghubungkan ke PostgreSQL,
 - Library: Serilog.
 - Lokasi: `%LOCALAPPDATA%\zidoro\logs\`.
 - Rotasi: harian, maksimal 10 MB per file, menyimpan 14 file.
-- Level: `DEBUG` untuk konfigurasi Pomodoro, `INFO` untuk aktivitas, `WARNING` dan `ERROR` untuk masalah, beserta stack trace.
+- Level: `DEBUG` untuk konfigurasi Pomodoro dan perubahan input project/task; `INFO` untuk aktivitas; `WARNING` dan `ERROR` untuk masalah. Penyimpanan berhasil memakai metadata level aplikasi `SUCCESS` yang diformat `[SUCCESS]` pada log. Setiap event memiliki title ringkas dan desc dengan detail; status bar hanya menampilkan title dengan warna sesuai level.
 - Kejadian: app dibuka dan ditutup, perubahan state, tombol, notifikasi, lock dan sleep.
 - Kejadian data: task ditambah atau dihapus, project diganti, koneksi dan penyimpanan database.
 - Nama project dan teks task ikut dicatat. Password database tidak dicatat.

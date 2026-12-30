@@ -48,9 +48,12 @@
                     Margin="0,0,0,12">
             <TextBlock Margin="0,0,0,6"
                        Text="Project" />
-            <TextBox x:Name="ProjectTextBox"
-                     Height="34"
-                     Padding="8,4" />
+            <ComboBox x:Name="ProjectComboBox"
+                      Height="34"
+                      Padding="8,4"
+                      IsEditable="True"
+                      IsTextSearchEnabled="True"
+                      StaysOpenOnEdit="True" />
         </StackPanel>
 
         <StackPanel Grid.Row="3"

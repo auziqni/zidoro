@@ -4,7 +4,6 @@ using System.IO;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
-using Serilog;
 using Serilog.Events;
 using WpfApplication = System.Windows.Application;
 using WpfMessageBox = System.Windows.MessageBox;
@@ -20,6 +19,7 @@ public partial class MainWindow : Window
     private readonly StatusBarLogSink _statusBarLogSink;
     private readonly DispatcherTimer _projectSaveTimer;
     private readonly ObservableCollection<SessionTask> _sessionTasks = new();
+    private readonly ObservableCollection<string> _previousProjects = new();
     private GlobalHotKeyService? _showHotKey;
     private string _lastSavedProject = string.Empty;
     private bool _projectPersistenceUnavailable;
@@ -39,13 +39,17 @@ public partial class MainWindow : Window
         _trayIcon.ExitRequested += TrayIcon_ExitRequested;
         _projectSaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
         _projectSaveTimer.Tick += ProjectSaveTimer_Tick;
+        ProjectComboBox.ItemsSource = _previousProjects;
         TaskItemsControl.ItemsSource = _sessionTasks;
         _sessionTimer.Updated += SessionTimer_Updated;
         _sessionTimer.SessionEnded += SessionTimer_SessionEnded;
         Loaded += MainWindow_Loaded;
         SourceInitialized += MainWindow_SourceInitialized;
         LoadLastProject();
-        ProjectTextBox.TextChanged += ProjectTextBox_TextChanged;
+        ProjectComboBox.AddHandler(
+            System.Windows.Controls.Primitives.TextBoxBase.TextChangedEvent,
+            new System.Windows.Controls.TextChangedEventHandler(ProjectComboBox_TextChanged));
+        ProjectComboBox.SelectionChanged += ProjectComboBox_SelectionChanged;
         UpdateTimerDisplay();
     }
 
@@ -56,7 +60,9 @@ public partial class MainWindow : Window
             SaveLastProject();
             e.Cancel = true;
             Hide();
-            Log.Information("Main window hidden to tray");
+            ApplicationLogger.Information(
+                "Main window hidden",
+                "The main window was hidden to the system tray.");
             return;
         }
 
@@ -89,6 +95,14 @@ public partial class MainWindow : Window
         _databaseInitializationStarted = true;
         bool databaseReady = await _database.InitializeAsync();
         _timerSettingsReady = _database.TimerSettingsLoaded;
+        if (databaseReady)
+        {
+            foreach (string project in _database.PreviousProjects)
+            {
+                AddProjectToHistory(project);
+            }
+        }
+
         UpdateDatabaseStatus(databaseReady);
         UpdateTimerDisplay();
     }
@@ -110,6 +124,10 @@ public partial class MainWindow : Window
 
         bool saved = await _database.SaveSessionAsync(result);
         UpdateDatabaseStatus(saved);
+        if (saved)
+        {
+            AddProjectToHistory(result.ProjectName);
+        }
     }
 
     private void StatusBarLogSink_EntryEmitted(object? sender, StatusBarLogEntry entry)
@@ -134,27 +152,18 @@ public partial class MainWindow : Window
             return;
         }
 
-        string level = entry.Level switch
-        {
-            LogEventLevel.Verbose => "TRACE",
-            LogEventLevel.Debug => "DEBUG",
-            LogEventLevel.Information => "INFO",
-            LogEventLevel.Warning => "WARN",
-            LogEventLevel.Error => "ERROR",
-            LogEventLevel.Fatal => "FATAL",
-            _ => entry.Level.ToString().ToUpperInvariant()
-        };
-
-        int lineBreak = entry.Message.IndexOfAny(['\r', '\n']);
-        string message = lineBreak < 0 ? entry.Message : entry.Message[..lineBreak];
-        LatestLogText.Text = $"{level}: {message}";
-        LatestLogText.ToolTip = entry.Message;
-        LatestLogText.Foreground = entry.Level switch
-        {
-            LogEventLevel.Warning => System.Windows.Media.Brushes.DarkGoldenrod,
-            LogEventLevel.Error or LogEventLevel.Fatal => System.Windows.Media.Brushes.Firebrick,
-            _ => System.Windows.SystemColors.ControlTextBrush
-        };
+        bool isSuccess = entry.CustomLevel == ApplicationLogLevel.Success;
+        int lineBreak = entry.Title.IndexOfAny(['\r', '\n']);
+        LatestLogText.Text = lineBreak < 0 ? entry.Title : entry.Title[..lineBreak];
+        LatestLogText.ToolTip = entry.Description;
+        LatestLogText.Foreground = isSuccess
+            ? System.Windows.Media.Brushes.ForestGreen
+            : entry.Level switch
+            {
+                LogEventLevel.Warning => System.Windows.Media.Brushes.DarkGoldenrod,
+                LogEventLevel.Error or LogEventLevel.Fatal => System.Windows.Media.Brushes.Firebrick,
+                _ => System.Windows.SystemColors.ControlTextBrush
+            };
     }
 
     private void SessionActionButton_Click(object sender, RoutedEventArgs e)
@@ -208,7 +217,7 @@ public partial class MainWindow : Window
         }
 
         _sessionTimer.SetTasks(_sessionTasks.Select(item => item.Text));
-        Log.Information("Task removed: {TaskText}", task.Text);
+        ApplicationLogger.Debug("Task removed", $"Removed task: {task.Text}");
     }
 
     private void SessionTimer_Updated(object? sender, EventArgs e)
@@ -216,9 +225,23 @@ public partial class MainWindow : Window
         UpdateTimerDisplay();
     }
 
-    private void ProjectTextBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+    private void ProjectComboBox_TextChanged(
+        object sender,
+        System.Windows.Controls.TextChangedEventArgs e)
     {
-        _sessionTimer.SetProjectName(ProjectTextBox.Text);
+        UpdateProjectSelection();
+    }
+
+    private void ProjectComboBox_SelectionChanged(
+        object sender,
+        System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        UpdateProjectSelection();
+    }
+
+    private void UpdateProjectSelection()
+    {
+        _sessionTimer.SetProjectName(ProjectComboBox.Text);
         _projectSaveTimer.Stop();
         _projectSaveTimer.Start();
     }
@@ -240,7 +263,10 @@ public partial class MainWindow : Window
         }
         catch (Win32Exception exception)
         {
-            Log.Error(exception, "Could not register the global hotkey");
+            ApplicationLogger.Error(
+                "Global hotkey registration failed",
+                "Could not register Ctrl+Alt+P.",
+                exception);
             WpfMessageBox.Show(
                 this,
                 "Ctrl+Alt+P could not be registered. Another application may already use it.",
@@ -285,7 +311,10 @@ public partial class MainWindow : Window
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _projectPersistenceUnavailable = true;
-            Log.Error(exception, "Could not load the last project");
+            ApplicationLogger.Error(
+                "Last project could not be loaded",
+                "Could not read the last project from local storage.",
+                exception);
             WpfMessageBox.Show(
                 this,
                 "The last project could not be loaded or saved. Project changes will only remain available until the app exits.",
@@ -294,30 +323,36 @@ public partial class MainWindow : Window
                 MessageBoxImage.Warning);
         }
 
-        ProjectTextBox.Text = _lastSavedProject;
+        ProjectComboBox.Text = _lastSavedProject;
         _sessionTimer.SetProjectName(_lastSavedProject);
     }
 
     private void SaveLastProject()
     {
         _projectSaveTimer.Stop();
-        if (_projectPersistenceUnavailable || ProjectTextBox.Text == _lastSavedProject)
+        if (_projectPersistenceUnavailable || ProjectComboBox.Text == _lastSavedProject)
         {
             return;
         }
 
         try
         {
-            _lastProjectStore.Save(ProjectTextBox.Text);
-            _lastSavedProject = ProjectTextBox.Text;
-            Log.Information(
-                "Project selection changed to {ProjectName}",
-                string.IsNullOrWhiteSpace(_lastSavedProject) ? "tanpa project" : _lastSavedProject.Trim());
+            _lastProjectStore.Save(ProjectComboBox.Text);
+            _lastSavedProject = ProjectComboBox.Text;
+            string projectName = string.IsNullOrWhiteSpace(_lastSavedProject)
+                ? "tanpa project"
+                : _lastSavedProject.Trim();
+            ApplicationLogger.Debug(
+                "Project selection changed",
+                $"Selected project: {projectName}.");
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             _projectPersistenceUnavailable = true;
-            Log.Error(exception, "Could not save the last project");
+            ApplicationLogger.Error(
+                "Last project could not be saved",
+                "Could not write the last project to local storage.",
+                exception);
             WpfMessageBox.Show(
                 this,
                 "The project could not be saved locally. Project changes will only remain available until the app exits.",
@@ -325,6 +360,18 @@ public partial class MainWindow : Window
                 MessageBoxButton.OK,
                 MessageBoxImage.Warning);
         }
+    }
+
+    private void AddProjectToHistory(string projectName)
+    {
+        if (string.IsNullOrWhiteSpace(projectName) ||
+            projectName.Equals("tanpa project", StringComparison.OrdinalIgnoreCase) ||
+            _previousProjects.Contains(projectName, StringComparer.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        _previousProjects.Add(projectName);
     }
 
     private void AddTask()
@@ -339,7 +386,7 @@ public partial class MainWindow : Window
         _sessionTasks.Add(task);
         _sessionTimer.SetTasks(_sessionTasks.Select(item => item.Text));
         TaskTextBox.Clear();
-        Log.Information("Task added: {TaskText}", task.Text);
+        ApplicationLogger.Debug("Task added", $"Added task: {task.Text}");
     }
 
     private void ClearSessionTasks()

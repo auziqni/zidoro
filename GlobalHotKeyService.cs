@@ -1,8 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
-using Serilog;
-
 namespace zidoro;
 
 public sealed class GlobalHotKeyService : IDisposable
@@ -31,7 +29,9 @@ public sealed class GlobalHotKeyService : IDisposable
         }
 
         _registered = true;
-        Log.Information("Global hotkey Ctrl+Alt+P registered");
+        ApplicationLogger.Information(
+            "Global hotkey registered",
+            "Ctrl+Alt+P is registered to show the main window.");
     }
 
     public void Dispose()
@@ -40,9 +40,10 @@ public sealed class GlobalHotKeyService : IDisposable
 
         if (_registered && !UnregisterHotKey(_source.Handle, HotKeyId))
         {
-            Log.Warning(
-                new Win32Exception(Marshal.GetLastWin32Error()),
-                "Could not unregister the Ctrl+Alt+P hotkey");
+            ApplicationLogger.Warning(
+                "Global hotkey cleanup failed",
+                "Could not unregister Ctrl+Alt+P.",
+                new Win32Exception(Marshal.GetLastWin32Error()));
         }
 
         _registered = false;

@@ -6,7 +6,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Npgsql;
 using NpgsqlTypes;
-using Serilog;
 
 namespace zidoro;
 
@@ -47,6 +46,13 @@ public sealed class PostgresDatabase
             @tasks
         );
         """;
+    private const string SelectPreviousProjectsSql = """
+        SELECT DISTINCT BTRIM(project) AS project
+        FROM public.sessions
+        WHERE BTRIM(project) <> ''
+          AND LOWER(BTRIM(project)) <> LOWER(@placeholder)
+        ORDER BY project;
+        """;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -57,6 +63,7 @@ public sealed class PostgresDatabase
 
     public PomodoroOptions TimerSettings { get; private set; } = new();
     public bool TimerSettingsLoaded { get; private set; }
+    public IReadOnlyList<string> PreviousProjects { get; private set; } = Array.Empty<string>();
 
     public async Task<bool> InitializeAsync()
     {
@@ -64,11 +71,14 @@ public sealed class PostgresDatabase
         {
             await using var command = new NpgsqlCommand(CreateSessionsTableSql, connection);
             await command.ExecuteNonQueryAsync();
+            PreviousProjects = await ReadPreviousProjectsAsync(connection);
         });
 
         if (initialized)
         {
-            Log.Information("PostgreSQL connection established and sessions table verified");
+            ApplicationLogger.Information(
+                "Database ready",
+                "Connected to PostgreSQL and verified the sessions table.");
         }
 
         return initialized;
@@ -85,13 +95,10 @@ public sealed class PostgresDatabase
         bool saved = await ExecuteWithConnectionAsync(connection => InsertSessionAsync(connection, session));
         if (saved)
         {
-            Log.Information(
-                "Session saved to PostgreSQL with ID {SessionId}, status {SessionStatus}, focus duration {FocusDuration}, project {ProjectName}, and task count {TaskCount}",
-                session.Id,
-                session.StatusText,
-                session.FocusDurationText,
-                session.ProjectName,
-                session.Tasks.Count);
+            ApplicationLogger.Success(
+                "Session saved",
+                $"Saved session {session.Id}; status={session.StatusText}; focus={session.FocusDurationText}; " +
+                $"project={session.ProjectName}; taskCount={session.Tasks.Count}.");
         }
 
         return saved;
@@ -117,6 +124,22 @@ public sealed class PostgresDatabase
             session.Tasks.ToArray();
 
         await command.ExecuteNonQueryAsync();
+    }
+
+    private static async Task<IReadOnlyList<string>> ReadPreviousProjectsAsync(
+        NpgsqlConnection connection)
+    {
+        await using var command = new NpgsqlCommand(SelectPreviousProjectsSql, connection);
+        command.Parameters.AddWithValue("placeholder", "tanpa project");
+
+        var projects = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+        {
+            projects.Add(reader.GetString(0));
+        }
+
+        return projects;
     }
 
     private async Task<bool> ExecuteWithConnectionAsync(
@@ -176,12 +199,10 @@ public sealed class PostgresDatabase
                 errorMessage = errorMessage.Replace(password, "[REDACTED]", StringComparison.Ordinal);
             }
 
-            Log.Error(
-                "PostgreSQL operation failed with {ExceptionType}: {ErrorMessage}{NewLine}{StackTrace}",
-                exception.GetType().Name,
-                errorMessage,
-                Environment.NewLine,
-                exception.StackTrace ?? "(stack trace unavailable)");
+            ApplicationLogger.Error(
+                "PostgreSQL operation failed",
+                $"{exception.GetType().Name}: {errorMessage}{Environment.NewLine}" +
+                (exception.StackTrace ?? "(stack trace unavailable)"));
             return false;
         }
     }
@@ -218,7 +239,9 @@ public sealed class PostgresDatabase
                 JsonOptions);
         }
 
-        Log.Information("Database configuration template created at {ConfigPath}", configPath);
+        ApplicationLogger.Information(
+            "Database config template created",
+            $"Created a configuration template at {configPath}.");
     }
 
     private static async Task<AppConfiguration> ReadConfigurationAsync(string configPath)
@@ -249,7 +272,9 @@ public sealed class PostgresDatabase
         };
 
         await WriteConfigurationAsync(configPath, migratedConfiguration);
-        Log.Information("Legacy database configuration migrated to database and pomodoro objects");
+        ApplicationLogger.Information(
+            "Database config migrated",
+            "Migrated the legacy flat configuration to database and pomodoro objects.");
         return migratedConfiguration;
     }
 
@@ -410,11 +435,9 @@ public sealed class PostgresDatabase
 
         public void Validate()
         {
-            Log.Debug(
-                "Pomodoro configuration values: focus={Focus} seconds, break={Break} seconds, cancelTime={CancelTime} seconds",
-                Focus,
-                Break,
-                CancelTime);
+            ApplicationLogger.Debug(
+                "Pomodoro config values",
+                $"focus={Focus}s; break={Break}s; cancelTime={CancelTime}s.");
 
             if (Focus <= 0)
             {
@@ -441,7 +464,9 @@ public sealed class PostgresDatabase
                 throw new InvalidDataException("pomodoro.focus must be greater than pomodoro.break.");
             }
 
-            Log.Debug("Pomodoro configuration is valid");
+            ApplicationLogger.Debug(
+                "Pomodoro config valid",
+                "focus is greater than both break and cancelTime.");
         }
     }
 

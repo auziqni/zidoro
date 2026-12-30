@@ -35,19 +35,18 @@ public partial class App : WpfApplication
 
         Log.Logger = new LoggerConfiguration()
             .MinimumLevel.Debug()
-            .WriteTo.Console(
-                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level}] {Message:lj}{NewLine}{Exception}")
+            .WriteTo.Console(new ApplicationLogFormatter())
             .WriteTo.Sink(_statusBarLogSink)
             .WriteTo.File(
+                new ApplicationLogFormatter(),
                 Path.Combine(logDirectory, "zidoro-.log"),
                 rollingInterval: RollingInterval.Day,
                 fileSizeLimitBytes: 10 * 1024 * 1024,
                 rollOnFileSizeLimit: true,
-                retainedFileCountLimit: 14,
-                outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level}] {Message:lj}{NewLine}{Exception}")
+                retainedFileCountLimit: 14)
             .CreateLogger();
 
-        Log.Information("Application opened");
+        ApplicationLogger.Information("Application opened", "The application has started.");
         base.OnStartup(e);
     }
 
@@ -55,7 +54,7 @@ public partial class App : WpfApplication
     {
         try
         {
-            Log.Information("Application closed");
+            ApplicationLogger.Information("Application closed", "The application is shutting down.");
             Log.CloseAndFlush();
             base.OnExit(e);
         }

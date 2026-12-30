@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Windows.Threading;
-using Serilog;
 
 namespace zidoro;
 
@@ -228,11 +227,11 @@ public sealed class SessionTimer : IDisposable
         _breakStartedAt = default;
         _phaseEndsAtTimestamp = _focusStartedAtTimestamp + ToTimestampTicks(focusDuration);
         TransitionTo(SessionState.Focus);
-        Log.Information(
-            "Session timer started with focus duration {FocusDuration}, break duration {BreakDuration}, and cancel window {CancelWindowDuration}",
-            SessionDurationFormatter.Format(focusDuration),
-            SessionDurationFormatter.Format(breakDuration),
-            SessionDurationFormatter.Format(effectiveCancelWindow));
+        ApplicationLogger.Information(
+            "Focus session started",
+            $"focus={SessionDurationFormatter.Format(focusDuration)}; " +
+            $"break={SessionDurationFormatter.Format(breakDuration)}; " +
+            $"cancelTime={SessionDurationFormatter.Format(effectiveCancelWindow)}.");
         _timer.Start();
         Updated?.Invoke(this, EventArgs.Empty);
     }
@@ -253,9 +252,9 @@ public sealed class SessionTimer : IDisposable
         _sessionStartedAt = default;
         _breakStartedAt = default;
         _focusedBeforeCurrentPhase = TimeSpan.Zero;
-        Log.Information(
-            "Session cancelled after {FocusDuration}",
-            SessionDurationFormatter.Format(focusDuration));
+        ApplicationLogger.Information(
+            "Session cancelled",
+            $"Cancelled after {SessionDurationFormatter.Format(focusDuration)} focus.");
         Updated?.Invoke(this, EventArgs.Empty);
     }
 
@@ -280,9 +279,9 @@ public sealed class SessionTimer : IDisposable
         _breakStartedAt = default;
         _phaseEndsAtTimestamp = 0;
         TransitionTo(SessionState.Hyper);
-        Log.Information(
-            "More Time selected; break time counted as focus: {BreakDuration}",
-            SessionDurationFormatter.Format(breakElapsed));
+        ApplicationLogger.Information(
+            "More Time selected",
+            $"Break time counted as focus: {SessionDurationFormatter.Format(breakElapsed)}.");
         Updated?.Invoke(this, EventArgs.Empty);
     }
 
@@ -300,7 +299,7 @@ public sealed class SessionTimer : IDisposable
         _breakStartedAt = DateTimeOffset.Now;
         _phaseEndsAtTimestamp = nowTimestamp + ToTimestampTicks(_breakDuration);
         TransitionTo(SessionState.Break);
-        Log.Information("Break started during hyper focus");
+        ApplicationLogger.Information("Break started", "A break started during hyper focus.");
         Updated?.Invoke(this, EventArgs.Empty);
     }
 
@@ -369,16 +368,12 @@ public sealed class SessionTimer : IDisposable
         _sessionStartedAt = default;
         _breakStartedAt = default;
 
-        Log.Information(
-            "Session ended with status {SessionStatus}, focus duration {FocusDuration} ({FocusDurationSeconds} seconds), project {ProjectName}, task count {TaskCount}, started at {StartedAt}, focus ended at {FocusEndedAt}, and should persist {ShouldPersist}",
-            result.StatusText,
-            result.FocusDurationText,
-            result.FocusDurationSeconds,
-            result.ProjectName,
-            result.Tasks.Count,
-            result.StartedAt,
-            result.FocusEndedAt,
-            result.ShouldPersist);
+        ApplicationLogger.Information(
+            "Session ended",
+            $"status={result.StatusText}; focus={result.FocusDurationText} " +
+            $"({result.FocusDurationSeconds}s); project={result.ProjectName}; " +
+            $"taskCount={result.Tasks.Count}; startedAt={result.StartedAt}; " +
+            $"focusEndedAt={result.FocusEndedAt}; shouldPersist={result.ShouldPersist}.");
 
         SessionEnded?.Invoke(this, result);
         Updated?.Invoke(this, EventArgs.Empty);
@@ -389,10 +384,10 @@ public sealed class SessionTimer : IDisposable
         SessionState previousState = State;
         State = nextState;
 
-        Log.Information(
-            "Session state changed from {PreviousState} to {CurrentState}",
-            previousState.ToString().ToUpperInvariant(),
-            nextState.ToString().ToUpperInvariant());
+        ApplicationLogger.Information(
+            $"Session state: {nextState.ToString().ToUpperInvariant()}",
+            $"Changed from {previousState.ToString().ToUpperInvariant()} " +
+            $"to {nextState.ToString().ToUpperInvariant()}.");
     }
 
     private static long ToTimestampTicks(TimeSpan duration) =>
