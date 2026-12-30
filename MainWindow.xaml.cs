@@ -23,7 +23,7 @@ public partial class MainWindow : Window
     {
         _sessionTimer.Start(
             TimeSpan.FromSeconds(30),
-            TimeSpan.FromSeconds(5),
+            TimeSpan.FromSeconds(10),
             TimeSpan.FromSeconds(5));
     }
 
@@ -39,6 +39,18 @@ public partial class MainWindow : Window
         }
     }
 
+    private void BreakActionButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_sessionTimer.State == SessionState.Break)
+        {
+            _sessionTimer.MoreTime();
+        }
+        else if (_sessionTimer.State == SessionState.Hyper)
+        {
+            _sessionTimer.TakeBreak();
+        }
+    }
+
     private void SessionTimer_Updated(object? sender, EventArgs e)
     {
         UpdateTimerDisplay();
@@ -48,10 +60,14 @@ public partial class MainWindow : Window
     {
         StateText.Text = _sessionTimer.State.ToString().ToUpperInvariant();
 
-        int totalSeconds = (int)Math.Ceiling(_sessionTimer.Remaining.TotalSeconds);
+        TimeSpan displayedTime = _sessionTimer.State == SessionState.Hyper
+            ? _sessionTimer.FocusElapsed
+            : _sessionTimer.Remaining;
+        int totalSeconds = (int)Math.Ceiling(displayedTime.TotalSeconds);
         RemainingText.Text = $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
 
         bool isIdle = _sessionTimer.State == SessionState.Idle;
+        bool isBreakOrHyper = _sessionTimer.State is SessionState.Break or SessionState.Hyper;
         StartButton.IsEnabled = isIdle;
         TestButton.IsEnabled = isIdle;
         SessionActionButton.Visibility = isIdle ? Visibility.Collapsed : Visibility.Visible;
@@ -60,8 +76,16 @@ public partial class MainWindow : Window
         {
             SessionState.Focus when _sessionTimer.CanCancel => "Batal",
             SessionState.Focus => "Akhiri Sekarang",
-            SessionState.Break => "End Now",
+            SessionState.Break or SessionState.Hyper => "End Now",
             _ => "Batal"
+        };
+        BreakActionButton.Visibility = isBreakOrHyper ? Visibility.Visible : Visibility.Collapsed;
+        BreakActionButton.IsEnabled = isBreakOrHyper;
+        BreakActionButton.Content = _sessionTimer.State switch
+        {
+            SessionState.Break => "More Time",
+            SessionState.Hyper => "Ambil Break",
+            _ => string.Empty
         };
     }
 }

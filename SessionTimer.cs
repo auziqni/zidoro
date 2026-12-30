@@ -8,7 +8,8 @@ public enum SessionState
 {
     Idle,
     Focus,
-    Break
+    Break,
+    Hyper
 }
 
 public sealed class SessionEndedEventArgs(TimeSpan focusDuration) : EventArgs
@@ -25,7 +26,9 @@ public sealed class SessionTimer : IDisposable
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private long _phaseEndsAtTimestamp;
     private long _focusStartedAtTimestamp;
+    private long _breakStartedAtTimestamp;
     private TimeSpan _focusDuration;
+    private TimeSpan _focusedBeforeCurrentPhase;
     private TimeSpan _cancelWindowDuration;
     private TimeSpan _breakDuration;
 
@@ -45,11 +48,18 @@ public sealed class SessionTimer : IDisposable
 
             if (State == SessionState.Break)
             {
-                return _focusDuration;
+                return _focusedBeforeCurrentPhase;
             }
 
-            TimeSpan elapsed = FromTimestampTicks(Stopwatch.GetTimestamp() - _focusStartedAtTimestamp);
-            return elapsed > _focusDuration ? _focusDuration : elapsed;
+            TimeSpan currentPhaseElapsed = FromTimestampTicks(
+                Stopwatch.GetTimestamp() - _focusStartedAtTimestamp);
+
+            if (State == SessionState.Focus && currentPhaseElapsed > _focusDuration)
+            {
+                currentPhaseElapsed = _focusDuration;
+            }
+
+            return _focusedBeforeCurrentPhase + currentPhaseElapsed;
         }
     }
 
@@ -109,9 +119,11 @@ public sealed class SessionTimer : IDisposable
         }
 
         _focusDuration = focusDuration;
+        _focusedBeforeCurrentPhase = TimeSpan.Zero;
         _cancelWindowDuration = effectiveCancelWindow;
         _breakDuration = breakDuration;
         _focusStartedAtTimestamp = Stopwatch.GetTimestamp();
+        _breakStartedAtTimestamp = 0;
         _phaseEndsAtTimestamp = _focusStartedAtTimestamp + ToTimestampTicks(focusDuration);
         TransitionTo(SessionState.Focus);
         Log.Information(
@@ -135,7 +147,50 @@ public sealed class SessionTimer : IDisposable
         TransitionTo(SessionState.Idle);
         _phaseEndsAtTimestamp = 0;
         _focusStartedAtTimestamp = 0;
+        _breakStartedAtTimestamp = 0;
+        _focusedBeforeCurrentPhase = TimeSpan.Zero;
         Log.Information("Session cancelled after {FocusDuration}", focusDuration);
+        Updated?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void MoreTime()
+    {
+        if (State != SessionState.Break)
+        {
+            throw new InvalidOperationException("More Time is only available during a break.");
+        }
+
+        long nowTimestamp = Stopwatch.GetTimestamp();
+        AdvanceState(nowTimestamp);
+        if (State != SessionState.Break)
+        {
+            throw new InvalidOperationException("The break has already ended.");
+        }
+
+        TimeSpan breakElapsed = FromTimestampTicks(nowTimestamp - _breakStartedAtTimestamp);
+        _focusedBeforeCurrentPhase += breakElapsed;
+        _focusStartedAtTimestamp = nowTimestamp;
+        _breakStartedAtTimestamp = 0;
+        _phaseEndsAtTimestamp = 0;
+        TransitionTo(SessionState.Hyper);
+        Log.Information("More Time selected; break time counted as focus: {BreakDuration}", breakElapsed);
+        Updated?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void TakeBreak()
+    {
+        if (State != SessionState.Hyper)
+        {
+            throw new InvalidOperationException("A break can only be started during hyper focus.");
+        }
+
+        long nowTimestamp = Stopwatch.GetTimestamp();
+        _focusedBeforeCurrentPhase = FocusElapsed;
+        _focusStartedAtTimestamp = 0;
+        _breakStartedAtTimestamp = nowTimestamp;
+        _phaseEndsAtTimestamp = nowTimestamp + ToTimestampTicks(_breakDuration);
+        TransitionTo(SessionState.Break);
+        Log.Information("Break started during hyper focus");
         Updated?.Invoke(this, EventArgs.Empty);
     }
 
@@ -165,16 +220,19 @@ public sealed class SessionTimer : IDisposable
     private void AdvanceState(long nowTimestamp)
     {
         // Keep phase boundaries independent of delayed UI timer ticks.
-        while (State != SessionState.Idle && nowTimestamp >= _phaseEndsAtTimestamp)
+        while (State is SessionState.Focus or SessionState.Break &&
+               nowTimestamp >= _phaseEndsAtTimestamp)
         {
             if (State == SessionState.Focus)
             {
+                _focusedBeforeCurrentPhase = _focusDuration;
+                _breakStartedAtTimestamp = _phaseEndsAtTimestamp;
                 TransitionTo(SessionState.Break);
                 _phaseEndsAtTimestamp += ToTimestampTicks(_breakDuration);
             }
             else
             {
-                FinishSession(_focusDuration);
+                FinishSession(_focusedBeforeCurrentPhase);
             }
         }
     }
@@ -185,6 +243,7 @@ public sealed class SessionTimer : IDisposable
         TransitionTo(SessionState.Idle);
         _phaseEndsAtTimestamp = 0;
         _focusStartedAtTimestamp = 0;
+        _breakStartedAtTimestamp = 0;
         Log.Information("Session ended with focus duration {FocusDuration}", focusDuration);
         SessionEnded?.Invoke(this, new SessionEndedEventArgs(focusDuration));
         Updated?.Invoke(this, EventArgs.Empty);

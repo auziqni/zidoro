@@ -25,7 +25,7 @@
   - butuh: S03
   - kerjakan: buat state `IDLE`, `FOCUS`, `BREAK` dan tombol uji berdurasi singkat sementara
   - selesai jika: tombol uji menjalankan alur `IDLE`, `FOCUS`, `BREAK`, lalu kembali ke `IDLE`
-- [ ] S05 Tambahkan batal dan akhiri
+- [x] S05 Tambahkan batal dan akhiri
   - fitur: timer sesi
   - butuh: S04
   - kerjakan: terapkan **Batal**, **Akhiri Sekarang**, dan **End Now** sesuai fitur timer sesi
