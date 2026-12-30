@@ -84,7 +84,7 @@
 
 ## phase 5: notifikasi dan sistem
 
-- [ ] S15 Buat notifikasi dasar
+- [x] S15 Buat notifikasi dasar
   - fitur: notifikasi
   - butuh: S14
   - kerjakan: tampilkan banner dan suara pada waktu di fitur notifikasi

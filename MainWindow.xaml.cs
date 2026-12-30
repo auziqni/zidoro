@@ -43,6 +43,9 @@ public partial class MainWindow : Window
         TaskItemsControl.ItemsSource = _sessionTasks;
         _sessionTimer.Updated += SessionTimer_Updated;
         _sessionTimer.SessionEnded += SessionTimer_SessionEnded;
+        _sessionTimer.FocusMilestoneReached += SessionTimer_FocusMilestoneReached;
+        _sessionTimer.FocusEnded += SessionTimer_FocusEnded;
+        _sessionTimer.BreakEnded += SessionTimer_BreakEnded;
         Loaded += MainWindow_Loaded;
         SourceInitialized += MainWindow_SourceInitialized;
         LoadLastProject();
@@ -223,6 +226,24 @@ public partial class MainWindow : Window
     private void SessionTimer_Updated(object? sender, EventArgs e)
     {
         UpdateTimerDisplay();
+    }
+
+    private void SessionTimer_FocusMilestoneReached(object? sender, FocusMilestoneEventArgs e)
+    {
+        string minutes = e.Milestone.TotalMinutes.ToString("0");
+        _trayIcon.ShowNotification(
+            $"{minutes} minutes focused",
+            $"You have reached {minutes} minutes of focus.");
+    }
+
+    private void SessionTimer_FocusEnded(object? sender, EventArgs e)
+    {
+        _trayIcon.ShowNotification("Focus ended", "Your focus timer is over. Break has started.");
+    }
+
+    private void SessionTimer_BreakEnded(object? sender, EventArgs e)
+    {
+        _trayIcon.ShowNotification("Break ended", "Your break is over.");
     }
 
     private void ProjectComboBox_TextChanged(

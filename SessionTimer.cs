@@ -19,6 +19,11 @@ public enum SessionStatus
     HyperCompleted
 }
 
+public sealed class FocusMilestoneEventArgs(TimeSpan milestone) : EventArgs
+{
+    public TimeSpan Milestone { get; } = milestone;
+}
+
 public static class SessionDurationFormatter
 {
     public static string Format(TimeSpan duration)
@@ -104,6 +109,7 @@ public sealed class SessionTimer : IDisposable
     private static readonly TimeSpan DefaultFocusDuration = TimeSpan.FromMinutes(25);
     private static readonly TimeSpan DefaultBreakDuration = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan DefaultCancelWindow = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan FocusNotificationInterval = TimeSpan.FromMinutes(25);
 
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private long _phaseEndsAtTimestamp;
@@ -117,9 +123,13 @@ public sealed class SessionTimer : IDisposable
     private TimeSpan _focusedBeforeCurrentPhase;
     private TimeSpan _cancelWindowDuration;
     private TimeSpan _breakDuration;
+    private TimeSpan _nextFocusNotification;
 
     public event EventHandler? Updated;
     public event EventHandler<SessionEndedEventArgs>? SessionEnded;
+    public event EventHandler<FocusMilestoneEventArgs>? FocusMilestoneReached;
+    public event EventHandler? FocusEnded;
+    public event EventHandler? BreakEnded;
 
     public SessionState State { get; private set; } = SessionState.Idle;
 
@@ -221,6 +231,7 @@ public sealed class SessionTimer : IDisposable
         _focusedBeforeCurrentPhase = TimeSpan.Zero;
         _cancelWindowDuration = effectiveCancelWindow;
         _breakDuration = breakDuration;
+        _nextFocusNotification = FocusNotificationInterval;
         _sessionStartedAt = DateTimeOffset.Now;
         _focusStartedAtTimestamp = Stopwatch.GetTimestamp();
         _breakStartedAtTimestamp = 0;
@@ -243,6 +254,7 @@ public sealed class SessionTimer : IDisposable
             throw new InvalidOperationException("The session can only be cancelled during the cancel window.");
         }
 
+        NotifyFocusMilestones(Stopwatch.GetTimestamp());
         TimeSpan focusDuration = FocusElapsed;
         _timer.Stop();
         TransitionTo(SessionState.Idle);
@@ -293,6 +305,7 @@ public sealed class SessionTimer : IDisposable
         }
 
         long nowTimestamp = Stopwatch.GetTimestamp();
+        NotifyFocusMilestones(nowTimestamp);
         _focusedBeforeCurrentPhase = FocusElapsed;
         _focusStartedAtTimestamp = 0;
         _breakStartedAtTimestamp = nowTimestamp;
@@ -310,6 +323,7 @@ public sealed class SessionTimer : IDisposable
             throw new InvalidOperationException("There is no active session to end.");
         }
 
+        NotifyFocusMilestones(Stopwatch.GetTimestamp());
         TimeSpan focusDuration = FocusElapsed;
         DateTimeOffset focusEndedAt = State == SessionState.Break
             ? _breakStartedAt
@@ -331,12 +345,15 @@ public sealed class SessionTimer : IDisposable
 
     private void AdvanceState(long nowTimestamp)
     {
+        NotifyFocusMilestones(nowTimestamp);
+
         // Keep phase boundaries independent of delayed UI timer ticks.
         while (State is SessionState.Focus or SessionState.Break &&
                nowTimestamp >= _phaseEndsAtTimestamp)
         {
             if (State == SessionState.Focus)
             {
+                FocusEnded?.Invoke(this, EventArgs.Empty);
                 _focusedBeforeCurrentPhase = _focusDuration;
                 _breakStartedAtTimestamp = _phaseEndsAtTimestamp;
                 _breakStartedAt = _sessionStartedAt + _focusDuration;
@@ -345,8 +362,34 @@ public sealed class SessionTimer : IDisposable
             }
             else
             {
+                BreakEnded?.Invoke(this, EventArgs.Empty);
                 FinishSession(_focusedBeforeCurrentPhase, _breakStartedAt);
             }
+        }
+    }
+
+    private void NotifyFocusMilestones(long nowTimestamp)
+    {
+        if (State is not (SessionState.Focus or SessionState.Hyper))
+        {
+            return;
+        }
+
+        TimeSpan elapsed = _focusedBeforeCurrentPhase +
+            FromTimestampTicks(nowTimestamp - _focusStartedAtTimestamp);
+        if (State == SessionState.Focus && elapsed > _focusDuration)
+        {
+            elapsed = _focusDuration;
+        }
+
+        while (_nextFocusNotification <= elapsed)
+        {
+            if (State != SessionState.Focus || _nextFocusNotification != _focusDuration)
+            {
+                FocusMilestoneReached?.Invoke(this, new FocusMilestoneEventArgs(_nextFocusNotification));
+            }
+
+            _nextFocusNotification += FocusNotificationInterval;
         }
     }
 

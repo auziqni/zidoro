@@ -154,7 +154,8 @@ Status ditentukan oleh durasi fokus aktual dibandingkan `pomodoro.cancelTime` da
 
 #### rules
 
-- Banner Windows dan suara muncul pada menit ke-25, setiap kelipatan 25 menit fokus, dan saat break habis.
+- Banner Windows dan suara muncul saat timer fokus berakhir, pada kelipatan 25 menit fokus berikutnya, dan saat break habis.
+- Jika target fokus tepat pada kelipatan 25 menit, tampilkan satu notifikasi fokus saja.
 - Banner menit ke-25 memuat **End Now** dan **More Time**.
 - Window tidak di-minimize, dan tidak ada popup paksa.
 - Mulai menit ke-75: suara berbeda, ikon merah, dan banner bertahan sampai ditutup.
