@@ -7,7 +7,7 @@
   - butuh: -
   - kerjakan: siapkan project WPF .NET 10 yang sudah ada untuk pengembangan di VS Code
   - selesai jika: project berhasil di-build dan window kosong terbuka
-- [ ] S02 Pasang Serilog
+- [x] S02 Pasang Serilog
   - fitur: log aktivitas
   - butuh: S01
   - kerjakan: atur file sink, rotasi, dan level sesuai `mvp01.md` bagian `logging`
