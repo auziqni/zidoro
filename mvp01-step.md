@@ -35,7 +35,7 @@
   - butuh: S05
   - kerjakan: terapkan `HYPER`, **More Time**, dan **Ambil Break**
   - selesai jika: test durasi fitur hyper focus lolos
-- [ ] S07 Tentukan status sesi
+- [x] S07 Tentukan status sesi
   - fitur: status sesi
   - butuh: S06
   - kerjakan: hitung status, durasi, waktu mulai, dan waktu selesai

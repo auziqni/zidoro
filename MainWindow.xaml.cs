@@ -19,14 +19,6 @@ public partial class MainWindow : Window
         _sessionTimer.Start();
     }
 
-    private void TestButton_Click(object sender, RoutedEventArgs e)
-    {
-        _sessionTimer.Start(
-            TimeSpan.FromSeconds(30),
-            TimeSpan.FromSeconds(10),
-            TimeSpan.FromSeconds(5));
-    }
-
     private void SessionActionButton_Click(object sender, RoutedEventArgs e)
     {
         if (_sessionTimer.CanCancel)
@@ -69,7 +61,7 @@ public partial class MainWindow : Window
         bool isIdle = _sessionTimer.State == SessionState.Idle;
         bool isBreakOrHyper = _sessionTimer.State is SessionState.Break or SessionState.Hyper;
         StartButton.IsEnabled = isIdle;
-        TestButton.IsEnabled = isIdle;
+        StartButton.Visibility = isIdle ? Visibility.Visible : Visibility.Collapsed;
         SessionActionButton.Visibility = isIdle ? Visibility.Collapsed : Visibility.Visible;
         SessionActionButton.IsEnabled = !isIdle;
         SessionActionButton.Content = _sessionTimer.State switch

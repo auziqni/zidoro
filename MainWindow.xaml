@@ -2,44 +2,58 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Zidoro"
-        Width="900"
-        Height="560">
-    <StackPanel HorizontalAlignment="Center"
-                VerticalAlignment="Center">
-        <TextBlock x:Name="StateText"
-                   HorizontalAlignment="Center"
-                   FontSize="24"
-                   Text="IDLE" />
-        <TextBlock x:Name="RemainingText"
-                   Margin="0,8,0,20"
-                   HorizontalAlignment="Center"
-                   FontFamily="Consolas"
-                   FontSize="48"
-                   Text="00:00" />
-        <Button x:Name="StartButton"
-                Width="220"
-                Height="36"
-                Click="StartButton_Click"
-                Content="Start (25 min focus)" />
-        <Button x:Name="TestButton"
-                Width="220"
-                Height="36"
-                Margin="0,8,0,0"
-                Click="TestButton_Click"
-                Content="Test (30 sec focus / 10 sec break)" />
-        <Button x:Name="SessionActionButton"
-                Width="220"
-                Height="36"
-                Margin="0,8,0,0"
-                Click="SessionActionButton_Click"
-                Content="Batal"
-                IsEnabled="False" />
-        <Button x:Name="BreakActionButton"
-                Width="220"
-                Height="36"
-                Margin="0,8,0,0"
-                Click="BreakActionButton_Click"
-                IsEnabled="False"
-                Visibility="Collapsed" />
-    </StackPanel>
+        Width="520"
+        Height="400"
+        MinWidth="420"
+        MinHeight="360"
+        WindowStartupLocation="CenterScreen">
+    <Grid Margin="32">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="zidoro"
+                   FontSize="22"
+                   FontWeight="SemiBold" />
+
+        <StackPanel Grid.Row="1"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+            <TextBlock x:Name="StateText"
+                       HorizontalAlignment="Center"
+                       FontSize="18"
+                       FontWeight="SemiBold"
+                       Text="IDLE" />
+            <TextBlock x:Name="RemainingText"
+                       Margin="0,12,0,0"
+                       HorizontalAlignment="Center"
+                       FontFamily="Consolas"
+                       FontSize="64"
+                       Text="00:00" />
+        </StackPanel>
+
+        <StackPanel Grid.Row="2"
+                    HorizontalAlignment="Center">
+            <Button x:Name="StartButton"
+                    Width="220"
+                    Height="40"
+                    Click="StartButton_Click"
+                    Content="Start" />
+            <Button x:Name="SessionActionButton"
+                    Width="220"
+                    Height="40"
+                    Margin="0,8,0,0"
+                    Click="SessionActionButton_Click"
+                    Content="Batal"
+                    Visibility="Collapsed" />
+            <Button x:Name="BreakActionButton"
+                    Width="220"
+                    Height="40"
+                    Margin="0,8,0,0"
+                    Click="BreakActionButton_Click"
+                    Visibility="Collapsed" />
+        </StackPanel>
+    </Grid>
 </Window>
