@@ -10,8 +10,8 @@ Waktu mudah hilang tanpa disadari: kadang tidak produktif, kadang terlalu fokus 
 
 ## Fitur yang direncanakan (MVP 01)
 
-- Fokus 25 menit dan break 5 menit.
-- Hyper focus untuk melanjutkan sesi melewati 25 menit.
+- Durasi fokus, break, dan jendela pembatalan dapat diatur dalam detik melalui konfigurasi.
+- Hyper focus untuk melanjutkan sesi melewati target fokus yang dikonfigurasi.
 - Status sesi otomatis: `not finish`, `selesai`, atau `hyper selesai`.
 - Project yang mengikuti sesi sebelumnya dan daftar task per sesi.
 - Ikon tray, hotkey `Ctrl+Alt+P`, dan notifikasi.

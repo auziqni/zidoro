@@ -36,19 +36,24 @@ public static class SessionDurationFormatter
 
 public sealed class SessionEndedEventArgs(
     TimeSpan focusDuration,
+    TimeSpan focusTargetDuration,
+    TimeSpan cancelTime,
     DateTimeOffset startedAt,
     DateTimeOffset focusEndedAt,
     string projectName,
     IEnumerable<string> tasks) : EventArgs
 {
+    public Guid Id { get; } = Guid.NewGuid();
     public TimeSpan FocusDuration { get; } = focusDuration;
+    public TimeSpan FocusTargetDuration { get; } = focusTargetDuration;
+    public TimeSpan CancelTime { get; } = cancelTime;
     public int FocusDurationSeconds { get; } = (int)Math.Floor(focusDuration.TotalSeconds);
     public string FocusDurationText => SessionDurationFormatter.Format(FocusDuration);
     public DateTimeOffset StartedAt { get; } = startedAt;
     public DateTimeOffset FocusEndedAt { get; } = focusEndedAt;
     public string ProjectName { get; } = projectName;
     public IReadOnlyList<string> Tasks { get; } = Array.AsReadOnly(tasks.ToArray());
-    public SessionStatus Status { get; } = Classify(focusDuration);
+    public SessionStatus Status { get; } = Classify(focusDuration, focusTargetDuration, cancelTime);
     public bool ShouldPersist => Status != SessionStatus.NotSaved;
     public string StatusText => Status switch
     {
@@ -59,26 +64,39 @@ public sealed class SessionEndedEventArgs(
         _ => throw new InvalidOperationException($"Unknown session status: {Status}.")
     };
 
-    public static SessionStatus Classify(TimeSpan focusDuration)
+    public static SessionStatus Classify(
+        TimeSpan focusDuration,
+        TimeSpan focusTargetDuration,
+        TimeSpan cancelTime)
     {
         if (focusDuration < TimeSpan.Zero)
         {
             throw new ArgumentOutOfRangeException(nameof(focusDuration), "Focus duration cannot be negative.");
         }
 
-        if (focusDuration < TimeSpan.FromMinutes(5))
+        if (focusTargetDuration <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(focusTargetDuration), "Duration must be greater than zero.");
+        }
+
+        if (cancelTime < TimeSpan.Zero || cancelTime > focusTargetDuration)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(cancelTime),
+                "Cancel time must be between zero and the focus target duration.");
+        }
+
+        if (focusDuration <= cancelTime)
         {
             return SessionStatus.NotSaved;
         }
 
-        if (focusDuration < TimeSpan.FromMinutes(25))
+        if (focusDuration < focusTargetDuration)
         {
             return SessionStatus.NotFinished;
         }
 
-        return focusDuration == TimeSpan.FromMinutes(25)
-            ? SessionStatus.Completed
-            : SessionStatus.HyperCompleted;
+        return focusDuration == focusTargetDuration ? SessionStatus.Completed : SessionStatus.HyperCompleted;
     }
 }
 
@@ -337,6 +355,8 @@ public sealed class SessionTimer : IDisposable
     {
         var result = new SessionEndedEventArgs(
             focusDuration,
+            _focusDuration,
+            _cancelWindowDuration,
             _sessionStartedAt,
             focusEndedAt,
             _projectName,

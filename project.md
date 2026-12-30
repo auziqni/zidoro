@@ -20,8 +20,8 @@
 ## glossary
 
 - sesi: satu waktu fokus yang tidak terputus break dan dicatat sebagai satu baris data.
-- break: jeda 5 menit setelah fokus yang tidak dihitung dalam sesi.
-- hyper focus: kelanjutan sesi fokus melewati 25 menit melalui tombol More Time.
+- break: jeda yang durasinya diatur oleh `pomodoro.break` dan tidak dihitung dalam sesi.
+- hyper focus: kelanjutan sesi fokus melewati `pomodoro.focus` melalui tombol More Time.
 - project: nama kelompok pekerjaan yang menaungi banyak sesi.
 - task: satu hal yang dikerjakan dan dicatat dalam daftar milik sesi.
 - log: catatan aktivitas aplikasi dalam file yang berganti secara berkala.
@@ -30,8 +30,8 @@
 
 ### features
 
-- [planned] (mvp01) timer sesi: menghitung fokus 25 menit dan break 5 menit.
-- [planned] (mvp01) hyper focus: melanjutkan sesi fokus melewati 25 menit.
+- [planned] (mvp01) timer sesi: menghitung fokus dan break sesuai object `pomodoro`.
+- [planned] (mvp01) hyper focus: melanjutkan sesi fokus melewati target `pomodoro.focus`.
 - [planned] (mvp01) status sesi: menentukan status sesi dari durasi fokus.
 - [doing] (mvp01) input project: mengisi project dan memilih project lama.
 - [doing] (mvp01) daftar task: menambah task dengan Enter dan menghapus dengan tombol x.
@@ -44,12 +44,12 @@
 
 ### decisions
 
-- durasi: sesi fokus berdurasi 25 menit dan break berdurasi 5 menit.
-  - alasan: pemilik proyek perlu penanda waktu agar ingat bergerak.
-- sesi pendek: aplikasi tidak mencatat fokus di bawah 5 menit.
-  - alasan: fokus di bawah 5 menit belum layak disebut sesi.
-- status sesi: durasi fokus menentukan `not finish`, `selesai`, atau `hyper selesai`.
-  - alasan: status berbasis durasi tidak bergantung pada cara sesi berakhir.
+- durasi Pomodoro: `focus`, `break`, dan `cancelTime` diatur dalam detik pada object `pomodoro`.
+  - alasan: durasi dapat diubah untuk pengujian dan pemakaian normal tanpa mengubah kode.
+- penyimpanan sesi: sesi dicatat jika durasi fokus lebih besar dari `cancelTime`.
+  - alasan: sesi uji yang melewati jendela pembatalan dapat diverifikasi di database.
+- status sesi: durasi dibandingkan dengan `cancelTime` dan `focus` untuk menentukan `not finish`, `selesai`, atau `hyper selesai`.
+  - alasan: status mengikuti target Pomodoro yang sedang dikonfigurasi.
 - durasi tersimpan: PostgreSQL menyimpan durasi fokus aktual dalam detik dan log menampilkan menit:detik.
   - alasan: pencatatan sampai detik mempertahankan durasi aktual tanpa pembulatan menit.
 - waktu selesai: waktu selesai sesi adalah waktu fokus berakhir.

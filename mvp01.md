@@ -11,16 +11,16 @@ Fitur: timer sesi, hyper focus, status sesi, input project, daftar task, tray da
 | State   | Arti                    | Ikon tray | Tombol                                                 |
 | ------- | ----------------------- | --------- | ------------------------------------------------------ |
 | `IDLE`  | Tidak ada sesi          | Hijau     | **Start**                                              |
-| `FOCUS` | Fokus sebelum 25 menit  | Merah     | **Batal** (menit 0 sampai 5), lalu **Akhiri Sekarang** |
-| `BREAK` | Break 5 menit           | Biru      | **End Now**, **More Time**                             |
-| `HYPER` | Fokus melewati 25 menit | Ungu      | **End Now**, **Ambil Break**                           |
+| `FOCUS` | Fokus sebelum `pomodoro.focus` | Merah | **Batal** selama `pomodoro.cancelTime`, lalu **Akhiri Sekarang** |
+| `BREAK` | Break selama `pomodoro.break` | Biru | **End Now**, **More Time** |
+| `HYPER` | Fokus melewati `pomodoro.focus` | Ungu | **End Now**, **Ambil Break** |
 
 Pengecualian warna ikon diatur di fitur notifikasi.
 
 ## flow
 
 1. **Start** memulai sesi (`FOCUS`).
-2. Pada menit ke-25, app masuk `BREAK`.
+2. Setelah durasi `pomodoro.focus`, app masuk `BREAK`.
 3. Saat `BREAK`:
    - **End Now** atau break habis: sesi ditutup, app kembali ke `IDLE`.
    - **More Time:** sesi yang sama berlanjut di `HYPER`.
@@ -35,17 +35,20 @@ Pengecualian warna ikon diatur di fitur notifikasi.
 
 #### rules
 
-- Fokus berdurasi 25 menit dan break berdurasi 5 menit.
+- Durasi fokus, break, dan jendela **Batal** dibaca dalam detik dari object `pomodoro` di config.
+- Nilai template untuk pengujian: fokus 30 detik, break 10 detik, dan cancel time 5 detik.
+- Saat `IDLE`, timer menampilkan durasi fokus yang dikonfigurasi, bukan `00:00`.
 - Tidak ada jeda (pause).
 - **Batal** menghentikan hitungan, tidak menyimpan apa pun, dan mengembalikan app ke `IDLE`.
+- Sesi hanya disimpan jika durasi fokus lebih lama dari `pomodoro.cancelTime`.
 - **Akhiri Sekarang** menghentikan hitungan seketika dan menutup sesi.
 - Break tidak disimpan dan tidak menentukan waktu selesai sesi.
 
 #### acceptance
 
 - [ ] Timer tetap akurat saat window ditutup ke tray.
-- [ ] Fokus 4 menit lalu **Batal** tidak menambah baris di database.
-- [ ] **Akhiri Sekarang** pada menit ke-10 menyimpan sesi berdurasi 10 menit.
+- [ ] **Batal** selama `pomodoro.cancelTime` tidak menambah baris di database.
+- [ ] **Akhiri Sekarang** setelah `cancelTime` dan sebelum `focus` menyimpan sesi `not finish`.
 - [ ] Break yang habis tanpa aksi mengembalikan app ke `IDLE`.
 
 ### hyper focus
@@ -67,18 +70,19 @@ Pengecualian warna ikon diatur di fitur notifikasi.
 
 #### rules
 
-Status hanya ditentukan oleh durasi fokus aktual.
+Status ditentukan oleh durasi fokus aktual dibandingkan `pomodoro.cancelTime` dan `pomodoro.focus`.
 
-| Durasi fokus              | Status          |
-| ------------------------- | --------------- |
-| Kurang dari 5 menit       | Tidak disimpan  |
-| 5 sampai sebelum 25 menit | `not finish`    |
-| Tepat 25 menit            | `selesai`       |
-| Lebih dari 25 menit       | `hyper selesai` |
+| Durasi fokus | Status |
+| --- | --- |
+| Kurang dari atau sama dengan `pomodoro.cancelTime` | Tidak disimpan |
+| Lebih dari `pomodoro.cancelTime`, kurang dari `pomodoro.focus` | `not finish` |
+| Tepat `pomodoro.focus` | `selesai` |
+| Lebih dari `pomodoro.focus` | `hyper selesai` |
 
 #### acceptance
 
-- [ ] Sesi 10 menit berstatus `not finish`.
+- [ ] Sesi yang melebihi `cancelTime` tetapi belum mencapai `focus` berstatus `not finish` dan disimpan.
+- [ ] Sesi yang tidak melebihi `cancelTime` tidak disimpan.
 - [ ] Sesi yang ditutup dari break pertama berstatus `selesai`.
 - [ ] Sesi yang berlanjut lewat **More Time** berstatus `hyper selesai`.
 
@@ -180,7 +184,7 @@ Status hanya ditentukan oleh durasi fokus aktual.
 
 #### rules
 
-- Setiap sesi disimpan otomatis satu kali saat ditutup.
+- Sesi dengan durasi fokus lebih besar dari `pomodoro.cancelTime` disimpan otomatis satu kali saat ditutup.
 - App membuat tabel otomatis jika tabel belum ada.
 - Data yang gagal disimpan tidak disimpan ulang.
 - Kegagalan database tidak menghentikan timer.
@@ -188,7 +192,8 @@ Status hanya ditentukan oleh durasi fokus aktual.
 #### acceptance
 
 - [ ] Tabel terbuat saat app pertama kali terhubung.
-- [ ] Satu sesi menghasilkan tepat satu baris.
+- [ ] Satu sesi yang melebihi `pomodoro.cancelTime` menghasilkan tepat satu baris.
+- [ ] Sesi yang tidak melebihi `pomodoro.cancelTime` tidak menghasilkan baris.
 - [ ] App tetap berjalan saat PostgreSQL mati, dan error tercatat di log.
 
 ### log aktivitas
@@ -221,18 +226,25 @@ PostgreSQL sudah terpasang di PC. App hanya terhubung, memakai satu tabel `sessi
 
 ### koneksi database
 
-Konfigurasi koneksi disimpan di `%LOCALAPPDATA%\zidoro\config.json`:
+Konfigurasi disimpan di `%LOCALAPPDATA%\zidoro\config.json`:
 
 ```json
 {
-  "host": "",
-  "port": 5432,
-  "database": "",
-  "username": ""
+  "database": {
+    "host": "",
+    "port": 5432,
+    "database": "",
+    "username": ""
+  },
+  "pomodoro": {
+    "focus": 30,
+    "break": 10,
+    "cancelTime": 5
+  }
 }
 ```
 
-Jika file belum ada, aplikasi membuat template tersebut tanpa menimpa file konfigurasi yang sudah ada. Isi `host`, `database`, dan `username`; aplikasi mencatat error jika nilai wajib kosong atau port di luar rentang 1–65535. Password disimpan sebagai Generic Credential di Windows Credential Manager dengan target `zidoro/postgresql`; password tidak ditulis di file konfigurasi. Akun database memerlukan izin membuat tabel di schema `public`.
+Jika file belum ada, aplikasi membuat template tersebut tanpa menimpa file konfigurasi yang sudah ada. Field koneksi wajib diisi; `pomodoro.focus`, `pomodoro.break`, dan `pomodoro.cancelTime` wajib tersedia dan memakai detik. `focus` harus lebih besar dari `break` dan `cancelTime`; nilai konfigurasi dan hasil validasi dicatat pada level `DEBUG`. Format flat sebelumnya otomatis dimigrasikan ke object `database`, sementara object `pomodoro` ditambahkan dengan nilai template di atas. Password disimpan sebagai Generic Credential di Windows Credential Manager dengan target `zidoro/postgresql`; password tidak ditulis di file konfigurasi. Akun database memerlukan izin membuat tabel di schema `public`.
 
 Saat aplikasi dibuka, aplikasi membaca konfigurasi, menghubungkan ke PostgreSQL, dan memastikan tabel `public.sessions` tersedia. Kegagalan koneksi dicatat di log tanpa menghentikan aplikasi.
 
@@ -241,7 +253,7 @@ Saat aplikasi dibuka, aplikasi membaca konfigurasi, menghubungkan ke PostgreSQL,
 - Library: Serilog.
 - Lokasi: `%LOCALAPPDATA%\zidoro\logs\`.
 - Rotasi: harian, maksimal 10 MB per file, menyimpan 14 file.
-- Level: `INFO` untuk aktivitas, `WARNING` dan `ERROR` untuk masalah, beserta stack trace.
+- Level: `DEBUG` untuk konfigurasi Pomodoro, `INFO` untuk aktivitas, `WARNING` dan `ERROR` untuk masalah, beserta stack trace.
 - Kejadian: app dibuka dan ditutup, perubahan state, tombol, notifikasi, lock dan sleep.
 - Kejadian data: task ditambah atau dihapus, project diganti, koneksi dan penyimpanan database.
 - Nama project dan teks task ikut dicatat. Password database tidak dicatat.

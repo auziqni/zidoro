@@ -71,10 +71,10 @@
   - butuh: S11
   - kerjakan: baca file konfigurasi, buka koneksi, buat tabel sesuai bagian `data`
   - selesai jika: tabel terbuat dan password tidak muncul di log
-- [ ] S13 Simpan sesi
+- [x] S13 Simpan sesi
   - fitur: penyimpanan database
   - butuh: S12
-  - kerjakan: simpan satu baris saat sesi ditutup, tangani kegagalan tanpa menghentikan timer
+  - kerjakan: simpan satu baris saat durasi fokus melebihi `pomodoro.cancelTime`; tangani kegagalan tanpa menghentikan timer
   - selesai jika: kriteria fitur penyimpanan database lolos
 - [ ] S14 Tampilkan daftar project lama
   - fitur: input project

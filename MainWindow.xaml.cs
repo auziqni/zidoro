@@ -16,7 +16,7 @@ public partial class MainWindow : Window
     private readonly SessionTimer _sessionTimer = new();
     private readonly TrayIconService _trayIcon;
     private readonly LastProjectStore _lastProjectStore = new();
-    private readonly PostgresDatabaseInitializer _databaseInitializer = new();
+    private readonly PostgresDatabase _database = new();
     private readonly StatusBarLogSink _statusBarLogSink;
     private readonly DispatcherTimer _projectSaveTimer;
     private readonly ObservableCollection<SessionTask> _sessionTasks = new();
@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private string _lastSavedProject = string.Empty;
     private bool _projectPersistenceUnavailable;
     private bool _databaseInitializationStarted;
+    private bool _timerSettingsReady;
     private bool _isExiting;
     private SessionState _previousState = SessionState.Idle;
 
@@ -40,6 +41,7 @@ public partial class MainWindow : Window
         _projectSaveTimer.Tick += ProjectSaveTimer_Tick;
         TaskItemsControl.ItemsSource = _sessionTasks;
         _sessionTimer.Updated += SessionTimer_Updated;
+        _sessionTimer.SessionEnded += SessionTimer_SessionEnded;
         Loaded += MainWindow_Loaded;
         SourceInitialized += MainWindow_SourceInitialized;
         LoadLastProject();
@@ -72,9 +74,9 @@ public partial class MainWindow : Window
         SaveLastProject();
         ClearSessionTasks();
         _sessionTimer.Start(
-            TimeSpan.FromSeconds(30),
-            TimeSpan.FromSeconds(10),
-            TimeSpan.FromSeconds(5));
+            TimeSpan.FromSeconds(_database.TimerSettings.Focus),
+            TimeSpan.FromSeconds(_database.TimerSettings.Break),
+            TimeSpan.FromSeconds(_database.TimerSettings.CancelTime));
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -85,11 +87,29 @@ public partial class MainWindow : Window
         }
 
         _databaseInitializationStarted = true;
-        bool databaseReady = await _databaseInitializer.InitializeAsync();
+        bool databaseReady = await _database.InitializeAsync();
+        _timerSettingsReady = _database.TimerSettingsLoaded;
+        UpdateDatabaseStatus(databaseReady);
+        UpdateTimerDisplay();
+    }
+
+    private void UpdateDatabaseStatus(bool databaseReady)
+    {
         DatabaseStatusText.Text = databaseReady ? "DB: ready" : "DB: unavailable";
         DatabaseStatusText.Foreground = databaseReady
             ? System.Windows.Media.Brushes.ForestGreen
             : System.Windows.Media.Brushes.Firebrick;
+    }
+
+    private async void SessionTimer_SessionEnded(object? sender, SessionEndedEventArgs result)
+    {
+        if (!result.ShouldPersist)
+        {
+            return;
+        }
+
+        bool saved = await _database.SaveSessionAsync(result);
+        UpdateDatabaseStatus(saved);
     }
 
     private void StatusBarLogSink_EntryEmitted(object? sender, StatusBarLogEntry entry)
@@ -333,6 +353,8 @@ public partial class MainWindow : Window
     {
         StateText.Text = _sessionTimer.State.ToString().ToUpperInvariant();
         _trayIcon.SetState(_sessionTimer.State);
+        StartButton.Content =
+            $"Start ({_database.TimerSettings.Focus} sec focus / {_database.TimerSettings.Break} sec break)";
 
         bool isIdle = _sessionTimer.State == SessionState.Idle;
         if (isIdle && _previousState != SessionState.Idle)
@@ -342,14 +364,17 @@ public partial class MainWindow : Window
 
         _previousState = _sessionTimer.State;
 
-        TimeSpan displayedTime = _sessionTimer.State == SessionState.Hyper
-            ? _sessionTimer.FocusElapsed
-            : _sessionTimer.Remaining;
+        TimeSpan displayedTime = _sessionTimer.State switch
+        {
+            SessionState.Idle => TimeSpan.FromSeconds(_database.TimerSettings.Focus),
+            SessionState.Hyper => _sessionTimer.FocusElapsed,
+            _ => _sessionTimer.Remaining
+        };
         int totalSeconds = (int)Math.Ceiling(displayedTime.TotalSeconds);
         RemainingText.Text = $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
 
         bool isBreakOrHyper = _sessionTimer.State is SessionState.Break or SessionState.Hyper;
-        StartButton.IsEnabled = isIdle;
+        StartButton.IsEnabled = isIdle && _timerSettingsReady;
         StartButton.Visibility = isIdle ? Visibility.Visible : Visibility.Collapsed;
         TaskTextBox.IsEnabled = !isIdle;
         AddTaskButton.IsEnabled = !isIdle;
