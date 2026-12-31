@@ -9,13 +9,16 @@
 | Solution        | Aplikasi Pomodoro fleksibel yang berjalan di background dan mencatat sesi fokus                                 |
 | Tech Stack      | C# (.NET 10), WPF, PostgreSQL lokal, Serilog, VS Code                                                           |
 | Status          | In Progress                                                                                                     |
-| Active Revision | rev-02 (2026-12-31)                                                                                            |
+| Active Revision | rev-03 (2026-12-31)                                                                                            |
 
 ## files
 
 - `project.md`: arah, kondisi berlaku, keputusan, dan riwayat proyek
-- `mvp01.md`: spesifikasi rinci MVP 01
-- `mvp01-step.md`: tahap pengerjaan MVP 01
+- `dproject/mvp01.md`: spesifikasi rinci MVP 01
+- `dproject/mvp01-step.md`: tahap pengerjaan MVP 01
+- `dproject/mvp02.md`: spesifikasi rinci MVP 02
+- `dproject/mvp02-step.md`: tahap pengerjaan MVP 02
+- `dproject/PROJECT_MD_STANDARD.md`: standar dokumentasi proyek
 
 ## glossary
 
@@ -25,6 +28,11 @@
 - project: nama kelompok pekerjaan yang menaungi banyak sesi.
 - task: satu hal yang dikerjakan dan dicatat dalam daftar milik sesi.
 - log: catatan aktivitas aplikasi dalam file yang berganti secara berkala.
+- Settings: halaman untuk mengatur durasi Pomodoro dan pengingat idle.
+- dark mode: tema gelap yang digunakan pada semua window dan halaman.
+- History: halaman untuk melihat, mengedit, dan menghapus sesi tersimpan.
+- ringkasan harian: total durasi fokus dan jumlah sesi yang dikelompokkan per project.
+- pengingat idle: toast saat aplikasi berada di `IDLE` melewati batas waktu yang diatur.
 
 ## current
 
@@ -41,6 +49,11 @@
 - [done] (mvp01) penanganan sistem: mengakhiri sesi saat lock, sleep, quit, atau shutdown.
 - [done] (mvp01) penyimpanan database: menyimpan sesi ke PostgreSQL lokal.
 - [done] (mvp01) log aktivitas: mencatat aktivitas aplikasi ke file rolling.
+- [planned] (mvp02) settings: mengatur durasi Pomodoro dan pengingat idle.
+- [planned] (mvp02) dark mode: menerapkan tema gelap pada semua window dan halaman.
+- [planned] (mvp02) history: melihat, mengedit, dan menghapus sesi tersimpan.
+- [planned] (mvp02) ringkasan harian: menampilkan durasi fokus dan sesi per project.
+- [planned] (mvp02) pengingat idle: mengingatkan pengguna saat aplikasi berada di `IDLE`.
 
 ### decisions
 
@@ -111,7 +124,6 @@
 
 ### out-of-scope
 
-- (mvp02) halaman History untuk melihat dan mengedit data sesi.
 - (mvp02) pengiriman data sesi ke server.
 - (mvp02) pengelolaan project dengan konsep seperti Git.
 - (mvp02) dashboard bergaya GitKraken atau Tower.
@@ -141,7 +153,7 @@
 - **alur sesi**
   - Banner menit ke-25 menyediakan tombol End Now dan More Time.
   - Mode hyper focus menyediakan tombol End Now dan Ambil Break.
-  - Detail state dan alur sesi berada di `mvp01.md`.
+  - Detail state dan alur sesi berada di `dproject/mvp01.md`.
   - alasan: pengguna bisa memilih berhenti atau melanjutkan fokus.
 - **akses aplikasi**
   - Ikon tray berubah warna mengikuti state aplikasi.
@@ -153,7 +165,7 @@
   - alasan: fokus panjang membutuhkan peringatan yang lebih jelas.
 - **penyimpanan data**
   - Aplikasi menyimpan satu baris per sesi ke PostgreSQL lokal.
-  - Format tabel dirinci di `mvp01.md`.
+  - Format tabel dirinci di `dproject/mvp01.md`.
   - alasan: database menyiapkan halaman History pada MVP 02.
 - **log aktivitas**
   - Serilog mencatat aktivitas, peringatan, dan error aplikasi.
@@ -200,11 +212,30 @@
   - alasan: sesi fokus harus berakhir saat lock, sleep, quit, atau shutdown.
   - event PC dicatat pada level `DEBUG`; unlock dan wake tidak memulai sesi otomatis.
 
+### rev-03 (2026-12-31)
+
+#### feature
+
+- [ADD] (mvp02) settings.
+- [ADD] (mvp02) dark mode.
+- [MOD] (mvp02) history: dari out-of-scope menjadi planned.
+- [ADD] (mvp02) ringkasan harian.
+- [ADD] (mvp02) pengingat idle.
+
+#### feature explanation
+
+- **scope MVP02**
+  - alasan: pemilik proyek menyetujui scope MVP02 untuk disusun menjadi tahap pengerjaan.
+  - MVP02 mencakup Settings, dark mode, History, ringkasan harian, dan pengingat idle.
+  - History dapat menghapus sesi setelah pengguna mengonfirmasi.
+  - Pengingat idle tidak memakai pengaturan jam kerja.
+  - Batas idle awal adalah lima kali durasi `focus` dan dapat diubah pengguna.
+
 ## chronicle
 
 ### mvp01 (selesai: 2026-12-31)
 
-- referensi: `mvp01.md`
+- referensi: `dproject/mvp01.md`
 - timer sesi
 - hyper focus
 - status sesi
