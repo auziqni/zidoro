@@ -56,12 +56,14 @@ State, tombol, dan warna ikon tray tidak berubah dari `mvp01.md`.
 
 #### rules
 
-- Semua window dan halaman memakai tema gelap.
+- Area konten semua window dan halaman memakai tema gelap.
+- Title bar native mengikuti pilihan tema aplikasi Windows.
 - Warna ikon tray tetap mengikuti state.
 
 #### acceptance
 
-- [ ] Window utama, Settings, History, dan status bar tampil gelap.
+- [ ] Konten window utama, Settings, History, dan status bar tampil gelap.
+- [ ] Title bar mengikuti tema terang atau gelap Windows.
 - [ ] Teks, input, dan tombol terbaca jelas.
 
 ### history
@@ -118,6 +120,8 @@ State, tombol, dan warna ikon tray tidak berubah dari `mvp01.md`.
 
 - [ ] Toast muncul setelah batas idle terlewati saat app `IDLE`.
 - [ ] Toast tidak muncul saat sesi berjalan atau window Zidoro aktif.
+- [ ] Toast tidak muncul saat perangkat terkunci atau tidur.
+- [ ] Jika toast diabaikan, pengingat berikutnya muncul setelah satu batas idle.
 - [ ] Tombol **Start** memulai sesi.
 - [ ] Pengingat yang dimatikan tidak muncul.
 
@@ -127,7 +131,8 @@ State, tombol, dan warna ikon tray tidak berubah dari `mvp01.md`.
 - History mengubah hanya kolom `project` dan `tasks` saat mengedit sesi.
 - History menghapus baris sesi setelah pengguna mengonfirmasi penghapusan.
 - Ringkasan dihitung dari kolom `tanggal`, `durasi_fokus_detik`, dan `project`.
-- Pengaturan disimpan di file konfigurasi lokal, bukan di database.
+- Pengaturan disimpan di `%LOCALAPPDATA%\zidoro\config.json`, bukan di database.
+- Batas idle dan status pengingat disimpan pada `idleReminder.limitSeconds` dan `idleReminder.enabled`.
 
 ## logging
 

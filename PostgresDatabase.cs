@@ -53,6 +53,33 @@ public sealed class PostgresDatabase
           AND LOWER(BTRIM(project)) <> LOWER(@placeholder)
         ORDER BY project;
         """;
+    private const string SelectSessionsSql = """
+        SELECT id, tanggal, mulai, selesai, durasi_fokus_detik, status, project, tasks
+        FROM public.sessions
+        ORDER BY tanggal DESC, mulai DESC, id;
+        """;
+    private const string UpdateSessionSql = """
+        UPDATE public.sessions
+        SET project = @project,
+            tasks = @tasks
+        WHERE id = @id;
+        """;
+    private const string DeleteSessionSql = """
+        DELETE FROM public.sessions
+        WHERE id = @id;
+        """;
+    private const string SelectDailyTotalsSql = """
+        SELECT COALESCE(SUM(durasi_fokus_detik), 0), COUNT(*)
+        FROM public.sessions
+        WHERE tanggal = @date;
+        """;
+    private const string SelectDailyProjectTotalsSql = """
+        SELECT project, SUM(durasi_fokus_detik)
+        FROM public.sessions
+        WHERE tanggal = @date
+        GROUP BY project
+        ORDER BY project;
+        """;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -102,6 +129,137 @@ public sealed class PostgresDatabase
         }
 
         return saved;
+    }
+
+    public async Task<DatabaseResult<IReadOnlyList<SessionHistoryRecord>>> ReadSessionsAsync()
+    {
+        IReadOnlyList<SessionHistoryRecord>? sessions = null;
+        bool succeeded = await ExecuteWithConnectionAsync(async connection =>
+        {
+            var result = new List<SessionHistoryRecord>();
+            await using var command = new NpgsqlCommand(SelectSessionsSql, connection);
+            await using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                result.Add(new SessionHistoryRecord(
+                    reader.GetGuid(0),
+                    reader.GetFieldValue<DateOnly>(1),
+                    reader.GetFieldValue<TimeOnly>(2),
+                    reader.GetFieldValue<TimeOnly>(3),
+                    reader.GetInt32(4),
+                    reader.GetString(5),
+                    reader.GetString(6),
+                    Array.AsReadOnly(reader.GetFieldValue<string[]>(7))));
+            }
+
+            sessions = result;
+        });
+
+        return new DatabaseResult<IReadOnlyList<SessionHistoryRecord>>(succeeded, sessions);
+    }
+
+    public async Task<bool> UpdateSessionAsync(
+        Guid id,
+        string project,
+        IReadOnlyList<string> tasks)
+    {
+        ArgumentNullException.ThrowIfNull(tasks);
+        string normalizedProject = string.IsNullOrWhiteSpace(project)
+            ? "tanpa project"
+            : project.Trim();
+        string[] normalizedTasks = tasks
+            .Select(task => task.Trim())
+            .Where(task => task.Length > 0)
+            .ToArray();
+
+        bool updated = await ExecuteWithConnectionAsync(async connection =>
+        {
+            await using var command = new NpgsqlCommand(UpdateSessionSql, connection);
+            command.Parameters.AddWithValue("id", NpgsqlDbType.Uuid, id);
+            command.Parameters.AddWithValue("project", NpgsqlDbType.Text, normalizedProject);
+            command.Parameters.AddWithValue(
+                "tasks",
+                NpgsqlDbType.Array | NpgsqlDbType.Text,
+                normalizedTasks);
+
+            int affectedRows = await command.ExecuteNonQueryAsync();
+            if (affectedRows != 1)
+            {
+                throw new InvalidOperationException(
+                    $"Expected to update one session with id {id}, but updated {affectedRows} rows.");
+            }
+        });
+
+        if (updated)
+        {
+            ApplicationLogger.Information(
+                "Session edited",
+                $"id={id}; project={normalizedProject}; taskCount={normalizedTasks.Length}; " +
+                $"tasks={string.Join(" | ", normalizedTasks)}.");
+        }
+
+        return updated;
+    }
+
+    public async Task<bool> DeleteSessionAsync(Guid id)
+    {
+        bool deleted = await ExecuteWithConnectionAsync(async connection =>
+        {
+            await using var command = new NpgsqlCommand(DeleteSessionSql, connection);
+            command.Parameters.AddWithValue("id", NpgsqlDbType.Uuid, id);
+            int affectedRows = await command.ExecuteNonQueryAsync();
+            if (affectedRows != 1)
+            {
+                throw new InvalidOperationException(
+                    $"Expected to delete one session with id {id}, but deleted {affectedRows} rows.");
+            }
+        });
+
+        if (deleted)
+        {
+            ApplicationLogger.Information("Session deleted", $"id={id}.");
+        }
+
+        return deleted;
+    }
+
+    public async Task<DatabaseResult<DailySummary>> ReadDailySummaryAsync(DateOnly date)
+    {
+        DailySummary? summary = null;
+        bool succeeded = await ExecuteWithConnectionAsync(async connection =>
+        {
+            long totalFocusSeconds;
+            long sessionCount;
+            await using (var totalsCommand = new NpgsqlCommand(SelectDailyTotalsSql, connection))
+            {
+                totalsCommand.Parameters.AddWithValue("date", NpgsqlDbType.Date, date);
+                await using var totalsReader = await totalsCommand.ExecuteReaderAsync();
+                if (!await totalsReader.ReadAsync())
+                {
+                    throw new InvalidOperationException("The daily totals query returned no result.");
+                }
+
+                totalFocusSeconds = totalsReader.GetInt64(0);
+                sessionCount = totalsReader.GetInt64(1);
+            }
+
+            var projects = new List<ProjectFocusSummary>();
+            await using (var projectsCommand = new NpgsqlCommand(SelectDailyProjectTotalsSql, connection))
+            {
+                projectsCommand.Parameters.AddWithValue("date", NpgsqlDbType.Date, date);
+                await using var projectsReader = await projectsCommand.ExecuteReaderAsync();
+                while (await projectsReader.ReadAsync())
+                {
+                    projects.Add(new ProjectFocusSummary(
+                        projectsReader.GetString(0),
+                        projectsReader.GetInt64(1)));
+                }
+            }
+
+            summary = new DailySummary(totalFocusSeconds, sessionCount, projects);
+        });
+
+        return new DatabaseResult<DailySummary>(succeeded, summary);
     }
 
     private static async Task InsertSessionAsync(
@@ -234,7 +392,8 @@ public sealed class PostgresDatabase
                 new AppConfiguration
                 {
                     Database = new DatabaseSettings(),
-                    Pomodoro = new PomodoroOptions()
+                    Pomodoro = new PomodoroOptions(),
+                    IdleReminder = new IdleReminderOptions()
                 },
                 JsonOptions);
         }
@@ -268,7 +427,8 @@ public sealed class PostgresDatabase
                 Name = legacyDatabase.Name,
                 Username = legacyDatabase.Username
             },
-            Pomodoro = new PomodoroOptions()
+            Pomodoro = legacyDatabase.Pomodoro ?? new PomodoroOptions(),
+            IdleReminder = legacyDatabase.IdleReminder ?? new IdleReminderOptions()
         };
 
         await WriteConfigurationAsync(configPath, migratedConfiguration);
@@ -345,6 +505,9 @@ public sealed class PostgresDatabase
 
         [JsonPropertyName("pomodoro")]
         public PomodoroOptions? Pomodoro { get; init; }
+
+        [JsonPropertyName("idleReminder")]
+        public IdleReminderOptions? IdleReminder { get; init; }
     }
 
     private sealed class DatabaseSettings
@@ -413,6 +576,12 @@ public sealed class PostgresDatabase
 
         [JsonPropertyName("username")]
         public string Username { get; init; } = string.Empty;
+
+        [JsonPropertyName("pomodoro")]
+        public PomodoroOptions? Pomodoro { get; init; }
+
+        [JsonPropertyName("idleReminder")]
+        public IdleReminderOptions? IdleReminder { get; init; }
     }
 
     public sealed class PomodoroOptions
@@ -423,15 +592,15 @@ public sealed class PostgresDatabase
 
         [JsonPropertyName("focus")]
         [JsonRequired]
-        public int Focus { get; init; } = 30;
+        public int Focus { get; init; } = 25 * 60;
 
         [JsonPropertyName("break")]
         [JsonRequired]
-        public int Break { get; init; } = 10;
+        public int Break { get; init; } = 5 * 60;
 
         [JsonPropertyName("cancelTime")]
         [JsonRequired]
-        public int CancelTime { get; init; } = 5;
+        public int CancelTime { get; init; } = 5 * 60;
 
         public void Validate()
         {
@@ -449,9 +618,9 @@ public sealed class PostgresDatabase
                 throw new InvalidDataException("pomodoro.break must be greater than zero seconds.");
             }
 
-            if (CancelTime < 0)
+            if (CancelTime <= 0)
             {
-                throw new InvalidDataException("pomodoro.cancelTime cannot be negative.");
+                throw new InvalidDataException("pomodoro.cancelTime must be greater than zero seconds.");
             }
 
             if (Focus <= CancelTime)
@@ -468,6 +637,19 @@ public sealed class PostgresDatabase
                 "Pomodoro config valid",
                 "focus is greater than both break and cancelTime.");
         }
+    }
+
+    private sealed class IdleReminderOptions
+    {
+        public IdleReminderOptions()
+        {
+        }
+
+        [JsonPropertyName("enabled")]
+        public bool Enabled { get; init; } = true;
+
+        [JsonPropertyName("limitSeconds")]
+        public int LimitSeconds { get; init; } = 25 * 60 * 5;
     }
 
     private static class WindowsCredentialStore

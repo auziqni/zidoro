@@ -2,7 +2,7 @@
 
 Aplikasi Pomodoro fleksibel untuk Windows 11 yang berjalan di background dan mencatat sesi fokus.
 
-> **Status:** MVP 01 selesai. MVP 02 dan MVP 03 masih direncanakan.
+> **Status:** MVP 01 selesai. MVP 02 sedang dikembangkan.
 
 ## Latar belakang
 
@@ -17,6 +17,14 @@ Waktu mudah hilang tanpa disadari: kadang tidak produktif, kadang terlalu fokus 
 - Ikon tray, hotkey `Ctrl+Alt+P`, dan notifikasi.
 - Penyimpanan sesi ke PostgreSQL lokal.
 - Log aktivitas dengan rotasi file.
+
+## Fitur MVP 02
+
+- Pengaturan durasi Pomodoro dan pengingat idle.
+- Tema gelap untuk semua window.
+- History untuk melihat, mengedit, dan menghapus sesi.
+- Ringkasan harian durasi fokus dan project.
+- Pengingat idle dengan tombol untuk memulai sesi.
 
 ## Teknologi
 
@@ -34,14 +42,17 @@ Waktu mudah hilang tanpa disadari: kadang tidak produktif, kadang terlalu fokus 
 
 ## Dokumentasi
 
-| File                                               | Isi                                 |
-| -------------------------------------------------- | ----------------------------------- |
-| [`project.md`](project.md)                         | Arah, keputusan, dan riwayat proyek |
-| [`mvp01.md`](mvp01.md)                             | Spesifikasi rinci MVP 01            |
-| [`mvp01-step.md`](mvp01-step.md)                   | Urutan pengerjaan MVP 01            |
-| [`PROJECT_MD_STANDARD.md`](PROJECT_MD_STANDARD.md) | Standar penulisan dokumen           |
+| File                                                            | Isi                                 |
+| --------------------------------------------------------------- | ----------------------------------- |
+| [`project.md`](project.md)                                      | Arah, keputusan, dan riwayat proyek |
+| [`dproject/mvp01.md`](dproject/mvp01.md)                        | Spesifikasi rinci MVP 01            |
+| [`dproject/mvp01-step.md`](dproject/mvp01-step.md)              | Urutan pengerjaan MVP 01            |
+| [`dproject/mvp02.md`](dproject/mvp02.md)                        | Spesifikasi rinci MVP 02            |
+| [`dproject/mvp02-step.md`](dproject/mvp02-step.md)              | Urutan pengerjaan MVP 02            |
+| [`dproject/PROJECT_MD_STANDARD.md`](dproject/PROJECT_MD_STANDARD.md) | Standar penulisan dokumen       |
 
 ## Rencana berikutnya
 
-- **MVP 02:** halaman History, kirim data ke server, pengelolaan project, dan dashboard.
+- **MVP 02:** selesaikan verifikasi Settings, tema gelap, History, ringkasan harian, dan pengingat idle.
+- Pengiriman data ke server, pengelolaan project, dan dashboard tetap di luar scope MVP 02.
 - **MVP 03:** integrasi MQTT dengan tombol dan lampu indikator ESP32.

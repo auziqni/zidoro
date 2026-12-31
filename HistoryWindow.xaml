@@ -1,0 +1,109 @@
+<Window x:Class="zidoro.HistoryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="History"
+        Width="1000"
+        Height="680"
+        MinWidth="760"
+        MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource WindowBrush}">
+    <Grid Margin="20"
+          Background="{DynamicResource WindowBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <DockPanel Margin="0,0,0,12">
+            <TextBlock FontSize="22"
+                       FontWeight="SemiBold"
+                       Text="History" />
+            <TextBlock x:Name="HistoryStatusText"
+                       Margin="16,4,0,0"
+                       VerticalAlignment="Center"
+                       DockPanel.Dock="Right"
+                       Text="Loading..." />
+        </DockPanel>
+
+        <ListView x:Name="SessionsListView"
+                  Grid.Row="1"
+                  SelectionChanged="SessionsListView_SelectionChanged">
+            <ListView.View>
+                <GridView>
+                    <GridViewColumn Width="100"
+                                    DisplayMemberBinding="{Binding DateDisplay}"
+                                    Header="Date" />
+                    <GridViewColumn Width="75"
+                                    DisplayMemberBinding="{Binding StartedDisplay}"
+                                    Header="Start" />
+                    <GridViewColumn Width="75"
+                                    DisplayMemberBinding="{Binding EndedDisplay}"
+                                    Header="End" />
+                    <GridViewColumn Width="90"
+                                    DisplayMemberBinding="{Binding DurationDisplay}"
+                                    Header="Duration" />
+                    <GridViewColumn Width="120"
+                                    DisplayMemberBinding="{Binding Status}"
+                                    Header="Status" />
+                    <GridViewColumn Width="240"
+                                    DisplayMemberBinding="{Binding Project}"
+                                    Header="Project" />
+                    <GridViewColumn Width="220"
+                                    DisplayMemberBinding="{Binding TasksDisplay}"
+                                    Header="Tasks" />
+                </GridView>
+            </ListView.View>
+        </ListView>
+
+        <Grid Grid.Row="2"
+              Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="2*" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Margin="0,0,16,0">
+                <TextBlock Margin="0,0,0,6"
+                           Text="Project" />
+                <TextBox x:Name="ProjectTextBox"
+                         Height="34"
+                         Padding="8,5" />
+            </StackPanel>
+            <StackPanel Grid.Column="1">
+                <TextBlock Margin="0,0,0,6"
+                           Text="Tasks (one per line)" />
+                <TextBox x:Name="TasksTextBox"
+                         Height="82"
+                         Padding="8"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto" />
+            </StackPanel>
+        </Grid>
+
+        <DockPanel Grid.Row="3"
+                   Margin="0,12,0,0">
+            <TextBlock x:Name="DatabaseErrorText"
+                       VerticalAlignment="Center"
+                       Foreground="{DynamicResource ErrorBrush}"
+                       TextWrapping="Wrap" />
+            <StackPanel HorizontalAlignment="Right"
+                        DockPanel.Dock="Right"
+                        Orientation="Horizontal">
+                <Button x:Name="DeleteButton"
+                        Width="100"
+                        Margin="0,0,8,0"
+                        Click="DeleteButton_Click"
+                        Content="Delete"
+                        IsEnabled="False" />
+                <Button x:Name="SaveButton"
+                        Width="100"
+                        Click="SaveButton_Click"
+                        Content="Save changes"
+                        IsEnabled="False" />
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

@@ -1,6 +1,8 @@
 ﻿using System.ComponentModel;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
+using System.Text.Json;
 using Microsoft.Win32;
 using System.Windows;
 using System.Windows.Interop;
@@ -16,17 +18,23 @@ public partial class MainWindow : Window
     private readonly SessionTimer _sessionTimer = new();
     private readonly TrayIconService _trayIcon;
     private readonly LastProjectStore _lastProjectStore = new();
+    private readonly AppSettingsStore _settingsStore = new();
     private readonly PostgresDatabase _database = new();
     private readonly WindowsToastNotificationService _notifications;
     private readonly StatusBarLogSink _statusBarLogSink;
     private readonly DispatcherTimer _projectSaveTimer;
     private readonly ObservableCollection<SessionTask> _sessionTasks = new();
     private readonly ObservableCollection<string> _previousProjects = new();
+    private readonly DispatcherTimer _idleReminderTimer;
+    private AppSettings? _settings;
+    private TimeSpan _idleElapsed;
+    private long _lastIdleTimestamp;
     private GlobalHotKeyService? _showHotKey;
     private string _lastSavedProject = string.Empty;
     private bool _projectPersistenceUnavailable;
     private bool _databaseInitializationStarted;
-    private bool _timerSettingsReady;
+    private bool _auxiliaryWindowOpen;
+    private bool _deviceSuspended;
     private bool _isExiting;
     private Task _sessionSaveTasks = Task.CompletedTask;
     private SessionState _previousState = SessionState.Idle;
@@ -34,6 +42,21 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        WindowsThemeService.Attach(this);
+        try
+        {
+            _settings = _settingsStore.LoadOrCreate();
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException or JsonException or
+                InvalidOperationException or OverflowException)
+        {
+            ApplicationLogger.Error(
+                "Application settings unavailable",
+                "The local settings could not be loaded or validated.",
+                exception);
+        }
+
         var app = (App)WpfApplication.Current;
         _notifications = app.Notifications;
         _statusBarLogSink = app.StatusBarLogSink;
@@ -44,6 +67,10 @@ public partial class MainWindow : Window
         _trayIcon.ExitRequested += TrayIcon_ExitRequested;
         _projectSaveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
         _projectSaveTimer.Tick += ProjectSaveTimer_Tick;
+        _idleReminderTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _idleReminderTimer.Tick += IdleReminderTimer_Tick;
+        _lastIdleTimestamp = Stopwatch.GetTimestamp();
+        _idleReminderTimer.Start();
         ProjectComboBox.ItemsSource = _previousProjects;
         TaskItemsControl.ItemsSource = _sessionTasks;
         _sessionTimer.Updated += SessionTimer_Updated;
@@ -78,6 +105,8 @@ public partial class MainWindow : Window
         }
 
         SaveLastProject();
+        _idleReminderTimer.Stop();
+        _idleReminderTimer.Tick -= IdleReminderTimer_Tick;
         SystemEvents.SessionSwitch -= SystemEvents_SessionSwitch;
         SystemEvents.PowerModeChanged -= SystemEvents_PowerModeChanged;
         SystemEvents.SessionEnding -= SystemEvents_SessionEnding;
@@ -91,12 +120,25 @@ public partial class MainWindow : Window
 
     private void StartButton_Click(object sender, RoutedEventArgs e)
     {
+        StartConfiguredSession();
+    }
+
+    private void StartConfiguredSession()
+    {
+        if (_settings is null)
+        {
+            ApplicationLogger.Error(
+                "Focus session unavailable",
+                "The session could not start because application settings are unavailable.");
+            return;
+        }
+
         SaveLastProject();
         ClearSessionTasks();
         _sessionTimer.Start(
-            TimeSpan.FromSeconds(_database.TimerSettings.Focus),
-            TimeSpan.FromSeconds(_database.TimerSettings.Break),
-            TimeSpan.FromSeconds(_database.TimerSettings.CancelTime));
+            TimeSpan.FromSeconds(_settings.FocusSeconds),
+            TimeSpan.FromSeconds(_settings.BreakSeconds),
+            TimeSpan.FromSeconds(_settings.CancelTimeSeconds));
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -108,7 +150,6 @@ public partial class MainWindow : Window
 
         _databaseInitializationStarted = true;
         bool databaseReady = await _database.InitializeAsync();
-        _timerSettingsReady = _database.TimerSettingsLoaded;
         if (databaseReady)
         {
             foreach (string project in _database.PreviousProjects)
@@ -119,14 +160,142 @@ public partial class MainWindow : Window
 
         UpdateDatabaseStatus(databaseReady);
         UpdateTimerDisplay();
+        await RefreshDailySummaryAsync();
+        if (_settings is null)
+        {
+            WpfMessageBox.Show(
+                this,
+                "Settings could not be loaded. Timer controls remain unavailable until the local configuration is repaired.",
+                "Settings unavailable",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+        }
     }
 
     private void UpdateDatabaseStatus(bool databaseReady)
     {
         DatabaseStatusText.Text = databaseReady ? "DB: ready" : "DB: unavailable";
         DatabaseStatusText.Foreground = databaseReady
-            ? System.Windows.Media.Brushes.ForestGreen
-            : System.Windows.Media.Brushes.Firebrick;
+            ? System.Windows.Media.Brushes.LightGreen
+            : System.Windows.Media.Brushes.LightCoral;
+    }
+
+    private async Task RefreshDailySummaryAsync()
+    {
+        DatabaseResult<DailySummary> result =
+            await _database.ReadDailySummaryAsync(DateOnly.FromDateTime(DateTime.Today));
+        if (!result.Succeeded || result.Value is null)
+        {
+            DailySummaryText.Text = "Today's summary is unavailable.";
+            ProjectSummaryText.Text = "The timer continues to run.";
+            return;
+        }
+
+        DailySummary summary = result.Value;
+        DailySummaryText.Text =
+            $"Focus: {SessionDurationFormatter.Format(TimeSpan.FromSeconds(summary.TotalFocusSeconds))}  " +
+            $"| Sessions: {summary.SessionCount}";
+        ProjectSummaryText.Text = summary.Projects.Count == 0
+            ? "By project: none"
+            : "By project: " + string.Join(
+                "  |  ",
+                summary.Projects.Select(project =>
+                    $"{project.Project}: {SessionDurationFormatter.Format(TimeSpan.FromSeconds(project.FocusSeconds))}"));
+    }
+
+    private void SettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_settings is null)
+        {
+            WpfMessageBox.Show(
+                this,
+                "Settings are unavailable because the local configuration could not be loaded.",
+                "Settings unavailable",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            return;
+        }
+
+        _auxiliaryWindowOpen = true;
+        try
+        {
+            var window = new SettingsWindow(_settings) { Owner = this };
+            if (window.ShowDialog() == true && window.SavedSettings is AppSettings savedSettings)
+            {
+                _settings = savedSettings;
+                _idleElapsed = TimeSpan.Zero;
+                UpdateTimerDisplay();
+            }
+        }
+        finally
+        {
+            _auxiliaryWindowOpen = false;
+            _lastIdleTimestamp = Stopwatch.GetTimestamp();
+        }
+    }
+
+    private async void HistoryButton_Click(object sender, RoutedEventArgs e)
+    {
+        _auxiliaryWindowOpen = true;
+        try
+        {
+            var window = new HistoryWindow(_database) { Owner = this };
+            window.ShowDialog();
+            if (window.HasChanges)
+            {
+                await RefreshDailySummaryAsync();
+                bool databaseReady = await _database.InitializeAsync();
+                if (databaseReady)
+                {
+                    _previousProjects.Clear();
+                    foreach (string project in _database.PreviousProjects)
+                    {
+                        AddProjectToHistory(project);
+                    }
+                }
+
+                UpdateDatabaseStatus(databaseReady);
+            }
+        }
+        finally
+        {
+            _auxiliaryWindowOpen = false;
+            _lastIdleTimestamp = Stopwatch.GetTimestamp();
+        }
+    }
+
+    private void IdleReminderTimer_Tick(object? sender, EventArgs e)
+    {
+        long now = Stopwatch.GetTimestamp();
+        if (_sessionTimer.State != SessionState.Idle || _deviceSuspended ||
+            _settings is null || !_settings.IdleReminderEnabled)
+        {
+            _idleElapsed = TimeSpan.Zero;
+            _lastIdleTimestamp = now;
+            return;
+        }
+
+        if (_auxiliaryWindowOpen || (IsVisible && IsActive))
+        {
+            _lastIdleTimestamp = now;
+            return;
+        }
+
+        _idleElapsed += Stopwatch.GetElapsedTime(_lastIdleTimestamp, now);
+        _lastIdleTimestamp = now;
+        if (_idleElapsed < TimeSpan.FromSeconds(_settings.IdleLimitSeconds))
+        {
+            return;
+        }
+
+        _notifications.Show(
+            "Time to focus?",
+            "Zidoro is idle. Start a focus session when you are ready.",
+            [new WindowsToastAction("Start", "start")]);
+        ApplicationLogger.Information(
+            "Idle reminder shown",
+            $"state=IDLE; limit={_settings.IdleLimitSeconds}s.");
+        _idleElapsed = TimeSpan.Zero;
     }
 
     private async void SessionTimer_SessionEnded(object? sender, SessionEndedEventArgs result)
@@ -149,6 +318,8 @@ public partial class MainWindow : Window
         {
             AddProjectToHistory(result.ProjectName);
         }
+
+        await RefreshDailySummaryAsync();
     }
 
     private void StatusBarLogSink_EntryEmitted(object? sender, StatusBarLogEntry entry)
@@ -178,12 +349,12 @@ public partial class MainWindow : Window
         LatestLogText.Text = lineBreak < 0 ? entry.Title : entry.Title[..lineBreak];
         LatestLogText.ToolTip = entry.Description;
         LatestLogText.Foreground = isSuccess
-            ? System.Windows.Media.Brushes.ForestGreen
+            ? System.Windows.Media.Brushes.LightGreen
             : entry.Level switch
             {
-                LogEventLevel.Warning => System.Windows.Media.Brushes.DarkGoldenrod,
-                LogEventLevel.Error or LogEventLevel.Fatal => System.Windows.Media.Brushes.Firebrick,
-                _ => System.Windows.SystemColors.ControlTextBrush
+                LogEventLevel.Warning => System.Windows.Media.Brushes.Gold,
+                LogEventLevel.Error or LogEventLevel.Fatal => System.Windows.Media.Brushes.LightCoral,
+                _ => System.Windows.Media.Brushes.Gainsboro
             };
     }
 
@@ -241,6 +412,19 @@ public partial class MainWindow : Window
         {
             case "open":
                 ShowWindow(this, EventArgs.Empty);
+                break;
+            case "start":
+                if (_sessionTimer.State == SessionState.Idle && _settings is not null)
+                {
+                    ApplicationLogger.Information(
+                        "Idle reminder used for Start",
+                        "The idle reminder Start action began a focus session.");
+                    StartConfiguredSession();
+                }
+                else
+                {
+                    LogStaleNotificationAction("start");
+                }
                 break;
             case "cancel":
                 if (_sessionTimer.CanCancel)
@@ -450,7 +634,7 @@ public partial class MainWindow : Window
     {
         if (e.Reason == SessionSwitchReason.SessionLock)
         {
-            HandleSystemLifecycleEvent("lock");
+            HandleSystemLifecycleEvent("lock", suspendIdleReminder: true);
         }
         else if (e.Reason == SessionSwitchReason.SessionUnlock)
         {
@@ -462,7 +646,7 @@ public partial class MainWindow : Window
     {
         if (e.Mode == PowerModes.Suspend)
         {
-            HandleSystemLifecycleEvent("sleep", waitForSessionSave: true);
+            HandleSystemLifecycleEvent("sleep", waitForSessionSave: true, suspendIdleReminder: true);
         }
         else if (e.Mode == PowerModes.Resume)
         {
@@ -482,7 +666,8 @@ public partial class MainWindow : Window
         string reason,
         bool waitForSessionSave = false,
         bool exitApplication = false,
-        bool refreshDisplay = false)
+        bool refreshDisplay = false,
+        bool suspendIdleReminder = false)
     {
         if (Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
         {
@@ -492,11 +677,19 @@ public partial class MainWindow : Window
         bool isDispatcherThread = Dispatcher.CheckAccess();
         if (isDispatcherThread)
         {
-            PrepareForSystemLifecycleEvent(reason, exitApplication, refreshDisplay);
+            PrepareForSystemLifecycleEvent(
+                reason,
+                exitApplication,
+                refreshDisplay,
+                suspendIdleReminder);
         }
         else
         {
-            Dispatcher.Invoke(() => PrepareForSystemLifecycleEvent(reason, exitApplication, refreshDisplay));
+            Dispatcher.Invoke(() => PrepareForSystemLifecycleEvent(
+                reason,
+                exitApplication,
+                refreshDisplay,
+                suspendIdleReminder));
         }
 
         if (!waitForSessionSave)
@@ -510,9 +703,13 @@ public partial class MainWindow : Window
     private void PrepareForSystemLifecycleEvent(
         string reason,
         bool exitApplication,
-        bool refreshDisplay)
+        bool refreshDisplay,
+        bool suspendIdleReminder)
     {
         EndActiveSessionForSystemEvent(reason);
+        _deviceSuspended = suspendIdleReminder;
+        _idleElapsed = TimeSpan.Zero;
+        _lastIdleTimestamp = Stopwatch.GetTimestamp();
         if (exitApplication)
         {
             _isExiting = true;
@@ -667,10 +864,15 @@ public partial class MainWindow : Window
     {
         StateText.Text = _sessionTimer.State.ToString().ToUpperInvariant();
         _trayIcon.SetState(_sessionTimer.State);
-        StartButton.Content =
-            $"Start ({_database.TimerSettings.Focus} sec focus / {_database.TimerSettings.Break} sec break)";
+        StartButton.Content = "Start";
 
         bool isIdle = _sessionTimer.State == SessionState.Idle;
+        if (_sessionTimer.State != _previousState)
+        {
+            _idleElapsed = TimeSpan.Zero;
+            _lastIdleTimestamp = Stopwatch.GetTimestamp();
+        }
+
         if (isIdle && _previousState != SessionState.Idle)
         {
             ClearSessionTasks();
@@ -680,7 +882,9 @@ public partial class MainWindow : Window
 
         TimeSpan displayedTime = _sessionTimer.State switch
         {
-            SessionState.Idle => TimeSpan.FromSeconds(_database.TimerSettings.Focus),
+            SessionState.Idle when _settings is not null =>
+                TimeSpan.FromSeconds(_settings.FocusSeconds),
+            SessionState.Idle => TimeSpan.Zero,
             SessionState.Hyper => _sessionTimer.FocusElapsed,
             _ => _sessionTimer.Remaining
         };
@@ -688,7 +892,7 @@ public partial class MainWindow : Window
         RemainingText.Text = $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
 
         bool isBreakOrHyper = _sessionTimer.State is SessionState.Break or SessionState.Hyper;
-        StartButton.IsEnabled = isIdle && _timerSettingsReady;
+        StartButton.IsEnabled = isIdle && _settings is not null;
         StartButton.Visibility = isIdle ? Visibility.Visible : Visibility.Collapsed;
         TaskTextBox.IsEnabled = !isIdle;
         AddTaskButton.IsEnabled = !isIdle;

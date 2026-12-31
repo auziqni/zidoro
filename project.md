@@ -9,7 +9,7 @@
 | Solution        | Aplikasi Pomodoro fleksibel yang berjalan di background dan mencatat sesi fokus                                 |
 | Tech Stack      | C# (.NET 10), WPF, PostgreSQL lokal, Serilog, VS Code                                                           |
 | Status          | In Progress                                                                                                     |
-| Active Revision | rev-03 (2026-12-31)                                                                                            |
+| Active Revision | rev-04 (2027-01-01)                                                                                            |
 
 ## files
 
@@ -29,7 +29,7 @@
 - task: satu hal yang dikerjakan dan dicatat dalam daftar milik sesi.
 - log: catatan aktivitas aplikasi dalam file yang berganti secara berkala.
 - Settings: halaman untuk mengatur durasi Pomodoro dan pengingat idle.
-- dark mode: tema gelap yang digunakan pada semua window dan halaman.
+- dark mode: konten semua window bertema gelap dan title bar mengikuti tema Windows.
 - History: halaman untuk melihat, mengedit, dan menghapus sesi tersimpan.
 - ringkasan harian: total durasi fokus dan jumlah sesi yang dikelompokkan per project.
 - pengingat idle: toast saat aplikasi berada di `IDLE` melewati batas waktu yang diatur.
@@ -50,7 +50,7 @@
 - [done] (mvp01) penyimpanan database: menyimpan sesi ke PostgreSQL lokal.
 - [done] (mvp01) log aktivitas: mencatat aktivitas aplikasi ke file rolling.
 - [planned] (mvp02) settings: mengatur durasi Pomodoro dan pengingat idle.
-- [planned] (mvp02) dark mode: menerapkan tema gelap pada semua window dan halaman.
+- [planned] (mvp02) dark mode: menerapkan tema gelap pada konten window dan mengikuti tema Windows pada title bar.
 - [planned] (mvp02) history: melihat, mengedit, dan menghapus sesi tersimpan.
 - [planned] (mvp02) ringkasan harian: menampilkan durasi fokus dan sesi per project.
 - [planned] (mvp02) pengingat idle: mengingatkan pengguna saat aplikasi berada di `IDLE`.
@@ -230,6 +230,19 @@
   - History dapat menghapus sesi setelah pengguna mengonfirmasi.
   - Pengingat idle tidak memakai pengaturan jam kerja.
   - Batas idle awal adalah lima kali durasi `focus` dan dapat diubah pengguna.
+
+### rev-04 (2027-01-01)
+
+#### feature
+
+- [MOD] (mvp02) dark mode: dari tema gelap pada semua window menjadi konten gelap dengan title bar mengikuti tema Windows.
+
+#### feature explanation
+
+- **tema window**
+  - alasan: pemilik proyek meminta latar lebih gelap dan title bar mengikuti tema Windows.
+  - Konten aplikasi memakai palet gelap.
+  - Title bar native mengikuti preferensi tema aplikasi Windows.
 
 ## chronicle
 
