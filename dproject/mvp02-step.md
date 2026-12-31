@@ -60,10 +60,18 @@
   - kerjakan: tampilkan toast **Start**, dukung pengulangan, dan catat kemunculan serta pemakaian tombol
   - selesai jika: **Start** memulai sesi, toast mengikuti toggle Settings, dan pengulangan memakai interval yang ditentukan
 
-## phase 6: verifikasi
+## phase 6: shortcut internal
 
-- [ ] S10 Uji penerimaan MVP02
+- [x] S10 Tambahkan shortcut internal
+  - fitur: shortcut internal
+  - butuh: S03, S04
+  - kerjakan: dukung `Alt+Q`, `Alt+E`, dan `Alt+W` sesuai window aktif dan `mvp02.md` bagian `shortcut internal`
+  - selesai jika: quit hanya dari window utama tanpa dialog, `Alt+Q` dan `Alt+W` menutup dialog aktif, dan `Alt+W` membuka History dari window utama
+
+## phase 7: verifikasi
+
+- [ ] S11 Uji penerimaan MVP02
   - fitur: fondasi
-  - butuh: S07, S09
-  - kerjakan: jalankan semua checklist acceptance di `mvp02.md` pada Settings, tema, History, ringkasan, dan pengingat idle
+  - butuh: S07, S09, S10
+  - kerjakan: jalankan semua checklist acceptance di `mvp02.md` pada Settings, tema, History, ringkasan, pengingat idle, dan shortcut internal
   - selesai jika: semua kriteria MVP02 lolos tanpa mengubah skema tabel `sessions`

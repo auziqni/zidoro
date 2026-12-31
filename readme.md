@@ -25,6 +25,7 @@ Waktu mudah hilang tanpa disadari: kadang tidak produktif, kadang terlalu fokus 
 - History untuk melihat, mengedit, dan menghapus sesi.
 - Ringkasan harian durasi fokus dan project.
 - Pengingat idle dengan tombol untuk memulai sesi.
+- Shortcut internal `Alt+Q` untuk quit dari window utama atau menutup dialog Settings/History, `Alt+E` untuk Settings, dan `Alt+W` untuk buka/tutup History atau menutup Settings.
 
 ## Teknologi
 

@@ -21,6 +21,7 @@ public partial class SettingsWindow : Window
 
         InitializeComponent();
         WindowsThemeService.Attach(this);
+        PreviewKeyDown += SettingsWindow_PreviewKeyDown;
         FocusTextBox.Text = FormatDuration(settings.FocusSeconds);
         BreakTextBox.Text = FormatDuration(settings.BreakSeconds);
         CancelTimeTextBox.Text = FormatDuration(settings.CancelTimeSeconds);
@@ -29,6 +30,28 @@ public partial class SettingsWindow : Window
         IdleReminderCheckBox.Checked += IdleReminderCheckBox_Checked;
         IdleReminderCheckBox.Unchecked += IdleReminderCheckBox_Checked;
         UpdateIdleLimitEnabled();
+    }
+
+    private async void SettingsWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        MainWindow? mainWindow = FindMainWindow();
+        if (mainWindow is not null)
+        {
+            await mainWindow.HandleInternalShortcutAsync(e, this);
+        }
+    }
+
+    private MainWindow? FindMainWindow()
+    {
+        for (Window? window = Owner; window is not null; window = window.Owner)
+        {
+            if (window is MainWindow mainWindow)
+            {
+                return mainWindow;
+            }
+        }
+
+        return null;
     }
 
     private void IdleReminderCheckBox_Checked(object sender, RoutedEventArgs e)

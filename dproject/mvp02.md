@@ -4,7 +4,7 @@
 
 MVP 02 membuat zidoro bisa diatur, lebih nyaman dilihat, dan menampilkan data sesi. Arah dan keputusan ada di `project.md`.
 
-Fitur: settings, dark mode, history, ringkasan harian, pengingat idle.
+Fitur: settings, dark mode, history, ringkasan harian, pengingat idle, shortcut internal.
 
 ## states
 
@@ -24,8 +24,29 @@ State, tombol, dan warna ikon tray tidak berubah dari `mvp01.md`.
 3. Jika app terlalu lama `IDLE`, pengingat idle muncul.
 4. Pengguna memulai sesi dari window atau dari pengingat.
 5. Setelah sesi tersimpan, ringkasan dan History diperbarui.
+6. Pengguna dapat menjalankan perintah umum melalui shortcut internal saat window Zidoro aktif.
 
 ## features
+
+### shortcut internal
+
+#### rules
+
+- Shortcut internal berlaku saat salah satu window Zidoro aktif dan bukan hotkey global.
+- `Alt+Q` menutup aplikasi melalui alur quit hanya dari window utama tanpa window dialog terbuka.
+- `Alt+Q` menutup Settings atau History yang sedang aktif tanpa menutup aplikasi.
+- `Alt+E` membuka Settings kecuali Settings sudah aktif.
+- `Alt+W` membuka History dari window utama untuk mengedit sesi.
+- `Alt+W` menutup Settings atau History yang sedang aktif.
+
+#### acceptance
+
+- [ ] `Alt+Q` dari window utama mengakhiri sesi aktif, menunggu penyimpanan, lalu menutup aplikasi.
+- [ ] `Alt+Q` dari Settings atau History hanya menutup window aktif dan membiarkan aplikasi berjalan.
+- [ ] `Alt+E` membuka Settings dari window utama atau History.
+- [ ] `Alt+W` dari window utama membuka History.
+- [ ] `Alt+W` dari Settings atau History hanya menutup window aktif.
+- [ ] Shortcut tidak berjalan saat aplikasi lain yang aktif.
 
 ### settings
 

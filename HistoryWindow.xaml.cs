@@ -20,8 +20,31 @@ public partial class HistoryWindow : Window
 
         InitializeComponent();
         WindowsThemeService.Attach(this);
+        PreviewKeyDown += HistoryWindow_PreviewKeyDown;
         SessionsListView.ItemsSource = _sessions;
         Loaded += HistoryWindow_Loaded;
+    }
+
+    private async void HistoryWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        MainWindow? mainWindow = FindMainWindow();
+        if (mainWindow is not null)
+        {
+            await mainWindow.HandleInternalShortcutAsync(e, this);
+        }
+    }
+
+    private MainWindow? FindMainWindow()
+    {
+        for (Window? window = Owner; window is not null; window = window.Owner)
+        {
+            if (window is MainWindow mainWindow)
+            {
+                return mainWindow;
+            }
+        }
+
+        return null;
     }
 
     private async void HistoryWindow_Loaded(object sender, RoutedEventArgs e)

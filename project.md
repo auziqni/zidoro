@@ -9,7 +9,7 @@
 | Solution        | Aplikasi Pomodoro fleksibel yang berjalan di background dan mencatat sesi fokus                                 |
 | Tech Stack      | C# (.NET 10), WPF, PostgreSQL lokal, Serilog, VS Code                                                           |
 | Status          | In Progress                                                                                                     |
-| Active Revision | rev-04 (2027-01-01)                                                                                            |
+| Active Revision | rev-07 (2027-01-01)                                                                                            |
 
 ## files
 
@@ -33,6 +33,7 @@
 - History: halaman untuk melihat, mengedit, dan menghapus sesi tersimpan.
 - ringkasan harian: total durasi fokus dan jumlah sesi yang dikelompokkan per project.
 - pengingat idle: toast saat aplikasi berada di `IDLE` melewati batas waktu yang diatur.
+- shortcut internal: kombinasi tombol untuk menjalankan perintah saat window Zidoro aktif.
 
 ## current
 
@@ -54,6 +55,7 @@
 - [planned] (mvp02) history: melihat, mengedit, dan menghapus sesi tersimpan.
 - [planned] (mvp02) ringkasan harian: menampilkan durasi fokus dan sesi per project.
 - [planned] (mvp02) pengingat idle: mengingatkan pengguna saat aplikasi berada di `IDLE`.
+- [doing] (mvp02) shortcut internal: membuka window, menutup dialog aktif, atau quit sesuai shortcut dan window aktif.
 
 ### decisions
 
@@ -243,6 +245,44 @@
   - alasan: pemilik proyek meminta latar lebih gelap dan title bar mengikuti tema Windows.
   - Konten aplikasi memakai palet gelap.
   - Title bar native mengikuti preferensi tema aplikasi Windows.
+
+### rev-05 (2027-01-01)
+
+#### feature
+
+- [ADD] (mvp02) shortcut internal.
+
+#### feature explanation
+
+- **shortcut internal**
+  - alasan: pemilik proyek meminta akses cepat ke quit, Settings, dan History melalui shortcut.
+  - Shortcut `Alt+Q`, `Alt+E`, dan `Alt+W` aktif saat window Zidoro fokus.
+  - `Alt+Q` memakai alur quit yang mengakhiri sesi aktif dan menunggu penyimpanan.
+
+### rev-06 (2027-01-01)
+
+#### feature
+
+- [MOD] (mvp02) shortcut internal: dari `Alt+W` membuka History dan `Alt+Q` quit dari window mana pun menjadi `Alt+W` membuka History dari window utama atau menutup dialog, dan `Alt+Q` quit dari window utama tanpa dialog.
+
+#### feature explanation
+
+- **shortcut internal**
+  - alasan: pemilik proyek menetapkan perilaku berbeda saat Settings atau History aktif.
+  - `Alt+W` menutup Settings atau History yang aktif dan membuka History dari window utama.
+  - `Alt+Q` hanya menjalankan quit dari window utama tanpa dialog terbuka.
+
+### rev-07 (2027-01-01)
+
+#### feature
+
+- [MOD] (mvp02) shortcut internal: dari `Alt+Q` tidak beraksi pada dialog menjadi menutup Settings atau History aktif tanpa menutup aplikasi.
+
+#### feature explanation
+
+- **shortcut internal**
+  - alasan: pemilik proyek melaporkan `Alt+Q` tidak menutup popup Settings dan History.
+  - `Alt+Q` menutup dialog aktif; dari window utama tanpa dialog, `Alt+Q` tetap menjalankan quit.
 
 ## chronicle
 

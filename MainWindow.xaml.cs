@@ -5,10 +5,12 @@ using System.IO;
 using System.Text.Json;
 using Microsoft.Win32;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Serilog.Events;
 using WpfApplication = System.Windows.Application;
+using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
 using WpfMessageBox = System.Windows.MessageBox;
 
 namespace zidoro;
@@ -33,7 +35,7 @@ public partial class MainWindow : Window
     private string _lastSavedProject = string.Empty;
     private bool _projectPersistenceUnavailable;
     private bool _databaseInitializationStarted;
-    private bool _auxiliaryWindowOpen;
+    private int _auxiliaryWindowCount;
     private bool _deviceSuspended;
     private bool _isExiting;
     private Task _sessionSaveTasks = Task.CompletedTask;
@@ -205,10 +207,15 @@ public partial class MainWindow : Window
 
     private void SettingsButton_Click(object sender, RoutedEventArgs e)
     {
+        OpenSettingsWindow(this);
+    }
+
+    private void OpenSettingsWindow(Window owner)
+    {
         if (_settings is null)
         {
             WpfMessageBox.Show(
-                this,
+                owner,
                 "Settings are unavailable because the local configuration could not be loaded.",
                 "Settings unavailable",
                 MessageBoxButton.OK,
@@ -216,10 +223,10 @@ public partial class MainWindow : Window
             return;
         }
 
-        _auxiliaryWindowOpen = true;
+        _auxiliaryWindowCount++;
         try
         {
-            var window = new SettingsWindow(_settings) { Owner = this };
+            var window = new SettingsWindow(_settings) { Owner = owner };
             if (window.ShowDialog() == true && window.SavedSettings is AppSettings savedSettings)
             {
                 _settings = savedSettings;
@@ -229,17 +236,22 @@ public partial class MainWindow : Window
         }
         finally
         {
-            _auxiliaryWindowOpen = false;
+            _auxiliaryWindowCount--;
             _lastIdleTimestamp = Stopwatch.GetTimestamp();
         }
     }
 
     private async void HistoryButton_Click(object sender, RoutedEventArgs e)
     {
-        _auxiliaryWindowOpen = true;
+        await OpenHistoryWindowAsync(this);
+    }
+
+    private async Task OpenHistoryWindowAsync(Window owner)
+    {
+        _auxiliaryWindowCount++;
         try
         {
-            var window = new HistoryWindow(_database) { Owner = this };
+            var window = new HistoryWindow(_database) { Owner = owner };
             window.ShowDialog();
             if (window.HasChanges)
             {
@@ -259,8 +271,53 @@ public partial class MainWindow : Window
         }
         finally
         {
-            _auxiliaryWindowOpen = false;
+            _auxiliaryWindowCount--;
             _lastIdleTimestamp = Stopwatch.GetTimestamp();
+        }
+    }
+
+    private async void MainWindow_PreviewKeyDown(object sender, WpfKeyEventArgs e)
+    {
+        await HandleInternalShortcutAsync(e, this);
+    }
+
+    internal async Task HandleInternalShortcutAsync(WpfKeyEventArgs e, Window activeWindow)
+    {
+        if (System.Windows.Input.Keyboard.Modifiers != ModifierKeys.Alt)
+        {
+            return;
+        }
+
+        Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+        switch (key)
+        {
+            case Key.Q:
+                e.Handled = true;
+                if (activeWindow is MainWindow && _auxiliaryWindowCount == 0)
+                {
+                    TrayIcon_ExitRequested(this, EventArgs.Empty);
+                }
+                else if (activeWindow is SettingsWindow or HistoryWindow)
+                {
+                    activeWindow.Close();
+                }
+
+                break;
+            case Key.E when activeWindow is not SettingsWindow:
+                e.Handled = true;
+                OpenSettingsWindow(activeWindow);
+                break;
+            case Key.W when activeWindow is MainWindow:
+                e.Handled = true;
+                await OpenHistoryWindowAsync(activeWindow);
+                break;
+            case Key.W when activeWindow is SettingsWindow or HistoryWindow:
+                e.Handled = true;
+                activeWindow.Close();
+                break;
+            case Key.E or Key.W:
+                e.Handled = true;
+                break;
         }
     }
 
@@ -275,7 +332,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (_auxiliaryWindowOpen || (IsVisible && IsActive))
+        if (_auxiliaryWindowCount > 0 || (IsVisible && IsActive))
         {
             _lastIdleTimestamp = now;
             return;
