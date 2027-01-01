@@ -2,7 +2,7 @@
 
 Aplikasi Pomodoro fleksibel untuk Windows 11 yang berjalan di background dan mencatat sesi fokus.
 
-> **Status:** MVP 01 selesai. MVP 02 sedang dikembangkan.
+> **Status:** MVP 01 dan MVP 02 selesai.
 
 ## Latar belakang
 
@@ -25,7 +25,7 @@ Waktu mudah hilang tanpa disadari: kadang tidak produktif, kadang terlalu fokus 
 - History untuk melihat, mengedit, dan menghapus sesi.
 - Ringkasan harian durasi fokus dan project.
 - Pengingat idle dengan tombol untuk memulai sesi.
-- Shortcut internal `Alt+Q` untuk quit dari window utama atau menutup dialog Settings/History, `Alt+E` untuk Settings, dan `Alt+W` untuk buka/tutup History atau menutup Settings.
+- Shortcut internal `Alt+Q` untuk quit dengan konfirmasi dari window utama atau menutup dialog Settings/History, `Alt+E` untuk Settings, dan `Alt+W` untuk membuka History.
 
 ## Teknologi
 
@@ -54,6 +54,5 @@ Waktu mudah hilang tanpa disadari: kadang tidak produktif, kadang terlalu fokus 
 
 ## Rencana berikutnya
 
-- **MVP 02:** selesaikan verifikasi Settings, tema gelap, History, ringkasan harian, dan pengingat idle.
 - Pengiriman data ke server, pengelolaan project, dan dashboard tetap di luar scope MVP 02.
 - **MVP 03:** integrasi MQTT dengan tombol dan lampu indikator ESP32.

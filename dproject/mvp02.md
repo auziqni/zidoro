@@ -33,20 +33,26 @@ State, tombol, dan warna ikon tray tidak berubah dari `mvp01.md`.
 #### rules
 
 - Shortcut internal berlaku saat salah satu window Zidoro aktif dan bukan hotkey global.
-- `Alt+Q` menutup aplikasi melalui alur quit hanya dari window utama tanpa window dialog terbuka.
+- `Alt+Q` dari window utama tanpa dialog meminta konfirmasi sebelum quit.
+- Pilihan **Yes** mengakhiri sesi aktif, menunggu penyimpanan, lalu menutup aplikasi.
+- Pilihan **No** membatalkan quit tanpa mengubah sesi aktif.
+- Perintah **Exit** dari menu tray memakai konfirmasi yang sama.
 - `Alt+Q` menutup Settings atau History yang sedang aktif tanpa menutup aplikasi.
+- Lock, sleep, dan shutdown sistem tidak menampilkan konfirmasi quit.
 - `Alt+E` membuka Settings kecuali Settings sudah aktif.
-- `Alt+W` membuka History dari window utama untuk mengedit sesi.
-- `Alt+W` menutup Settings atau History yang sedang aktif.
+- `Alt+W` membuka History dari window utama atau Settings untuk mengedit sesi.
+- `Alt+W` tidak menutup window aktif jika History sudah terbuka.
 
 #### acceptance
 
-- [ ] `Alt+Q` dari window utama mengakhiri sesi aktif, menunggu penyimpanan, lalu menutup aplikasi.
-- [ ] `Alt+Q` dari Settings atau History hanya menutup window aktif dan membiarkan aplikasi berjalan.
-- [ ] `Alt+E` membuka Settings dari window utama atau History.
-- [ ] `Alt+W` dari window utama membuka History.
-- [ ] `Alt+W` dari Settings atau History hanya menutup window aktif.
-- [ ] Shortcut tidak berjalan saat aplikasi lain yang aktif.
+- [x] `Alt+Q` dari window utama menampilkan konfirmasi; **No** membatalkan quit.
+- [x] **Yes** mengakhiri sesi aktif, menunggu penyimpanan, lalu menutup aplikasi.
+- [x] Perintah **Exit** dari menu tray menampilkan konfirmasi yang sama.
+- [x] `Alt+Q` dari Settings atau History hanya menutup window aktif dan membiarkan aplikasi berjalan.
+- [x] `Alt+E` membuka Settings dari window utama atau History.
+- [x] `Alt+W` dari window utama atau Settings membuka History.
+- [x] `Alt+W` dari History tidak menutup History.
+- [x] Shortcut tidak berjalan saat aplikasi lain yang aktif.
 
 ### settings
 
@@ -66,12 +72,12 @@ State, tombol, dan warna ikon tray tidak berubah dari `mvp01.md`.
 
 #### acceptance
 
-- [ ] `focus`, `break`, dan `cancelTime` yang diubah dipakai pada sesi berikutnya.
-- [ ] Mengubah `focus` saat sesi berjalan tidak mengubah sesi tersebut.
-- [ ] Nilai tidak valid ditolak dengan pesan.
-- [ ] Pengaturan tetap ada setelah app dibuka ulang.
-- [ ] Nilai config yang sudah ada tidak berubah hanya karena app dibuka.
-- [ ] Batas idle awal sama dengan lima kali `focus`, dan perubahan batas tetap tersimpan.
+- [x] `focus`, `break`, dan `cancelTime` yang diubah dipakai pada sesi berikutnya.
+- [x] Mengubah `focus` saat sesi berjalan tidak mengubah sesi tersebut.
+- [x] Nilai tidak valid ditolak dengan pesan.
+- [x] Pengaturan tetap ada setelah app dibuka ulang.
+- [x] Nilai config yang sudah ada tidak berubah hanya karena app dibuka.
+- [x] Batas idle awal sama dengan lima kali `focus`, dan perubahan batas tetap tersimpan.
 
 ### dark mode
 
@@ -83,9 +89,9 @@ State, tombol, dan warna ikon tray tidak berubah dari `mvp01.md`.
 
 #### acceptance
 
-- [ ] Konten window utama, Settings, History, dan status bar tampil gelap.
-- [ ] Title bar mengikuti tema terang atau gelap Windows.
-- [ ] Teks, input, dan tombol terbaca jelas.
+- [x] Konten window utama, Settings, History, dan status bar tampil gelap.
+- [x] Title bar mengikuti tema terang atau gelap Windows.
+- [x] Teks, input, dan tombol terbaca jelas.
 
 ### history
 
@@ -101,11 +107,11 @@ State, tombol, dan warna ikon tray tidak berubah dari `mvp01.md`.
 
 #### acceptance
 
-- [ ] Sesi baru muncul di History setelah tersimpan.
-- [ ] Perubahan project dan task tetap ada setelah app dibuka ulang.
-- [ ] Edit tidak menambah baris baru di database.
-- [ ] Sesi hanya dihapus setelah pengguna mengonfirmasi.
-- [ ] Database mati tidak membuat app tertutup.
+- [x] Sesi baru muncul di History setelah tersimpan.
+- [x] Perubahan project dan task tetap ada setelah app dibuka ulang.
+- [x] Edit tidak menambah baris baru di database.
+- [x] Sesi hanya dihapus setelah pengguna mengonfirmasi.
+- [x] Database mati tidak membuat app tertutup.
 
 ### ringkasan harian
 
@@ -119,11 +125,11 @@ State, tombol, dan warna ikon tray tidak berubah dari `mvp01.md`.
 
 #### acceptance
 
-- [ ] Total durasi sama dengan jumlah durasi sesi hari ini.
-- [ ] Ringkasan diperbarui setelah sesi tersimpan atau project diedit.
-- [ ] Ringkasan diperbarui setelah sesi dihapus.
-- [ ] Hari tanpa sesi menampilkan nol.
-- [ ] Database tidak tersedia ditampilkan sebagai tidak tersedia/error; timer tetap berjalan.
+- [x] Total durasi sama dengan jumlah durasi sesi hari ini.
+- [x] Ringkasan diperbarui setelah sesi tersimpan atau project diedit.
+- [x] Ringkasan diperbarui setelah sesi dihapus.
+- [x] Hari tanpa sesi menampilkan nol.
+- [x] Database tidak tersedia ditampilkan sebagai tidak tersedia/error; timer tetap berjalan.
 
 ### pengingat idle
 
@@ -139,12 +145,12 @@ State, tombol, dan warna ikon tray tidak berubah dari `mvp01.md`.
 
 #### acceptance
 
-- [ ] Toast muncul setelah batas idle terlewati saat app `IDLE`.
-- [ ] Toast tidak muncul saat sesi berjalan atau window Zidoro aktif.
-- [ ] Toast tidak muncul saat perangkat terkunci atau tidur.
-- [ ] Jika toast diabaikan, pengingat berikutnya muncul setelah satu batas idle.
-- [ ] Tombol **Start** memulai sesi.
-- [ ] Pengingat yang dimatikan tidak muncul.
+- [x] Toast muncul setelah batas idle terlewati saat app `IDLE`.
+- [x] Toast tidak muncul saat sesi berjalan atau window Zidoro aktif.
+- [x] Toast tidak muncul saat perangkat terkunci atau tidur.
+- [x] Jika toast diabaikan, pengingat berikutnya muncul setelah satu batas idle.
+- [x] Tombol **Start** memulai sesi.
+- [x] Pengingat yang dimatikan tidak muncul.
 
 ## data
 

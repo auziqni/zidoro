@@ -20,7 +20,10 @@ public partial class HistoryWindow : Window
 
         InitializeComponent();
         WindowsThemeService.Attach(this);
-        PreviewKeyDown += HistoryWindow_PreviewKeyDown;
+        AddHandler(
+            System.Windows.Input.Keyboard.PreviewKeyDownEvent,
+            new System.Windows.Input.KeyEventHandler(HistoryWindow_PreviewKeyDown),
+            handledEventsToo: true);
         SessionsListView.ItemsSource = _sessions;
         Loaded += HistoryWindow_Loaded;
     }

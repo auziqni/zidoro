@@ -66,11 +66,11 @@
   - fitur: shortcut internal
   - butuh: S03, S04
   - kerjakan: dukung `Alt+Q`, `Alt+E`, dan `Alt+W` sesuai window aktif dan `mvp02.md` bagian `shortcut internal`
-  - selesai jika: quit hanya dari window utama tanpa dialog, `Alt+Q` dan `Alt+W` menutup dialog aktif, dan `Alt+W` membuka History dari window utama
+  - selesai jika: quit dari window utama meminta konfirmasi, `Alt+Q` menutup dialog aktif, dan `Alt+W` membuka History dari window utama atau Settings
 
 ## phase 7: verifikasi
 
-- [ ] S11 Uji penerimaan MVP02
+- [x] S11 Uji penerimaan MVP02
   - fitur: fondasi
   - butuh: S07, S09, S10
   - kerjakan: jalankan semua checklist acceptance di `mvp02.md` pada Settings, tema, History, ringkasan, pengingat idle, dan shortcut internal

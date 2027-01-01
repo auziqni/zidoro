@@ -21,7 +21,10 @@ public partial class SettingsWindow : Window
 
         InitializeComponent();
         WindowsThemeService.Attach(this);
-        PreviewKeyDown += SettingsWindow_PreviewKeyDown;
+        AddHandler(
+            System.Windows.Input.Keyboard.PreviewKeyDownEvent,
+            new System.Windows.Input.KeyEventHandler(SettingsWindow_PreviewKeyDown),
+            handledEventsToo: true);
         FocusTextBox.Text = FormatDuration(settings.FocusSeconds);
         BreakTextBox.Text = FormatDuration(settings.BreakSeconds);
         CancelTimeTextBox.Text = FormatDuration(settings.CancelTimeSeconds);

@@ -283,7 +283,9 @@ public partial class MainWindow : Window
 
     internal async Task HandleInternalShortcutAsync(WpfKeyEventArgs e, Window activeWindow)
     {
-        if (System.Windows.Input.Keyboard.Modifiers != ModifierKeys.Alt)
+        bool isAltShortcut = e.Key == Key.System ||
+            (System.Windows.Input.Keyboard.Modifiers & ModifierKeys.Alt) == ModifierKeys.Alt;
+        if (!isAltShortcut)
         {
             return;
         }
@@ -307,13 +309,9 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 OpenSettingsWindow(activeWindow);
                 break;
-            case Key.W when activeWindow is MainWindow:
+            case Key.W when activeWindow is not HistoryWindow:
                 e.Handled = true;
                 await OpenHistoryWindowAsync(activeWindow);
-                break;
-            case Key.W when activeWindow is SettingsWindow or HistoryWindow:
-                e.Handled = true;
-                activeWindow.Close();
                 break;
             case Key.E or Key.W:
                 e.Handled = true;
@@ -677,6 +675,18 @@ public partial class MainWindow : Window
     private async void TrayIcon_ExitRequested(object? sender, EventArgs e)
     {
         if (_isExiting)
+        {
+            return;
+        }
+
+        MessageBoxResult confirmation = WpfMessageBox.Show(
+            this,
+            "Are you sure you want to quit zidoro?",
+            "Confirm quit",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question,
+            MessageBoxResult.No);
+        if (confirmation != MessageBoxResult.Yes)
         {
             return;
         }

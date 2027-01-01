@@ -9,7 +9,7 @@
 | Solution        | Aplikasi Pomodoro fleksibel yang berjalan di background dan mencatat sesi fokus                                 |
 | Tech Stack      | C# (.NET 10), WPF, PostgreSQL lokal, Serilog, VS Code                                                           |
 | Status          | In Progress                                                                                                     |
-| Active Revision | rev-07 (2027-01-01)                                                                                            |
+| Active Revision | rev-10 (2027-01-01)                                                                                            |
 
 ## files
 
@@ -50,12 +50,12 @@
 - [done] (mvp01) penanganan sistem: mengakhiri sesi saat lock, sleep, quit, atau shutdown.
 - [done] (mvp01) penyimpanan database: menyimpan sesi ke PostgreSQL lokal.
 - [done] (mvp01) log aktivitas: mencatat aktivitas aplikasi ke file rolling.
-- [planned] (mvp02) settings: mengatur durasi Pomodoro dan pengingat idle.
-- [planned] (mvp02) dark mode: menerapkan tema gelap pada konten window dan mengikuti tema Windows pada title bar.
-- [planned] (mvp02) history: melihat, mengedit, dan menghapus sesi tersimpan.
-- [planned] (mvp02) ringkasan harian: menampilkan durasi fokus dan sesi per project.
-- [planned] (mvp02) pengingat idle: mengingatkan pengguna saat aplikasi berada di `IDLE`.
-- [doing] (mvp02) shortcut internal: membuka window, menutup dialog aktif, atau quit sesuai shortcut dan window aktif.
+- [done] (mvp02) settings: mengatur durasi Pomodoro dan pengingat idle.
+- [done] (mvp02) dark mode: menerapkan tema gelap pada konten window dan mengikuti tema Windows pada title bar.
+- [done] (mvp02) history: melihat, mengedit, dan menghapus sesi tersimpan.
+- [done] (mvp02) ringkasan harian: menampilkan durasi fokus dan sesi per project.
+- [done] (mvp02) pengingat idle: mengingatkan pengguna saat aplikasi berada di `IDLE`.
+- [done] (mvp02) shortcut internal: membuka window, menutup dialog aktif, atau quit sesuai shortcut dan window aktif.
 
 ### decisions
 
@@ -284,6 +284,50 @@
   - alasan: pemilik proyek melaporkan `Alt+Q` tidak menutup popup Settings dan History.
   - `Alt+Q` menutup dialog aktif; dari window utama tanpa dialog, `Alt+Q` tetap menjalankan quit.
 
+### rev-08 (2027-01-01)
+
+#### feature
+
+- [MOD] (mvp02) shortcut internal: dari quit langsung menjadi quit dengan konfirmasi dari window utama.
+
+#### feature explanation
+
+- **konfirmasi quit**
+  - alasan: pemilik proyek meminta konfirmasi sebelum aplikasi ditutup.
+  - Pilihan **No** membatalkan quit tanpa mengakhiri sesi aktif.
+  - Pilihan **Yes** mengakhiri sesi aktif, menunggu penyimpanan, lalu menutup aplikasi.
+  - Perintah **Exit** tray memakai konfirmasi; shutdown sistem tetap tanpa dialog.
+
+### rev-09 (2027-01-01)
+
+#### feature
+
+- [MOD] (mvp02) shortcut internal: dari `Alt+W` menutup dialog aktif menjadi hanya membuka History.
+
+#### feature explanation
+
+- **shortcut internal**
+  - alasan: pemilik proyek menetapkan `Alt+W` hanya untuk membuka History.
+  - `Alt+W` membuka History dari window utama atau Settings.
+  - `Alt+Q` menutup Settings atau History yang aktif.
+
+### rev-10 (2027-01-01)
+
+#### feature
+
+- [MOD] (mvp02) settings: dari planned menjadi done.
+- [MOD] (mvp02) dark mode: dari planned menjadi done.
+- [MOD] (mvp02) history: dari planned menjadi done.
+- [MOD] (mvp02) ringkasan harian: dari planned menjadi done.
+- [MOD] (mvp02) pengingat idle: dari planned menjadi done.
+- [MOD] (mvp02) shortcut internal: dari doing menjadi done.
+
+#### feature explanation
+
+- **penutupan MVP02**
+  - alasan: pemilik proyek mengonfirmasi MVP02 selesai.
+  - Semua fitur MVP02 memenuhi kriteria penerimaan.
+
 ## chronicle
 
 ### mvp01 (selesai: 2026-12-31)
@@ -300,3 +344,13 @@
 - penanganan sistem
 - penyimpanan database
 - log aktivitas
+
+### mvp02 (selesai: 2027-01-01)
+
+- referensi: `dproject/mvp02.md`
+- Settings
+- dark mode
+- History
+- ringkasan harian
+- pengingat idle
+- shortcut internal
